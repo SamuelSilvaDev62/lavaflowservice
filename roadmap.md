@@ -2,7 +2,7 @@
 - [x] Preparar identificação protegida de demo, acesso Growth permanente e bloqueio de cobrança.
 - [x] Preparar fonte de tenants reais para futuros indicadores administrativos e bloqueio para futuros disparos automáticos (hoje só existem ações manuais).
 - [x] Testar acesso Growth, RLS, classificação privilegiada, bloqueios e exclusão de métricas em banco descartável.
-- [ ] Liberar exclusivamente o cadastro confirmado e verificar Presença Digital nessa sessão; aguarda e-mail, pois existem dois estabelecimentos LavaFlow Demo.
+- [ ] Liberar exclusivamente o cadastro confirmado e verificar Presença Digital nessa sessão; o e-mail informado pertence a outro estabelecimento com histórico de cobrança, então aguarda o e-mail do cadastro LavaFlow Demo.
 
 # Integração clientes ↔ agendamentos
 - [x] Reutilizar cadastro rápido, selecionar cliente e preservar reserva no cadastro/cancelamento.
