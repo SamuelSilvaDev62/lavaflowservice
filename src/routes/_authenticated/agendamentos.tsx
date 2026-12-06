@@ -629,7 +629,7 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
   const dispFn = useServerFn(getColaboradoresDisponiveis);
   const create = useServerFn(createAgendamento);
   const qc = useQueryClient();
-  const { data: clientes, isLoading: loadingCustomers, isError: customersError, refetch: retryCustomers } = useQuery({ queryKey: ["customer-options"], queryFn: () => cli() });
+  
   const { data: initialCustomer, isError: initialCustomerError } = useQuery({
     queryKey: ["cliente", initialCustomerId], queryFn: () => detail({ data: { id: initialCustomerId } }), enabled: !!initialCustomerId,
   });
@@ -670,7 +670,7 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
 
   const colaboradores = disponiveis?.colaboradores ?? [];
   const semColaboradorDisponivel = colaboradores.length > 0 && colaboradores.every((x: any) => !x.disponivel);
-  const customerOptions: RegisteredCustomer[] = [...(clientes?.clientes ?? [])];
+  const customerOptions: RegisteredCustomer[] = [];
   for (const customer of [createdCustomer, initialCustomer?.cliente]) {
     if (customer && !customerOptions.some(c => c.id === customer.id)) customerOptions.push(customer);
   }
@@ -690,7 +690,7 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-1 sm:px-5">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2"><Label>Cliente</Label><Button type="button" variant="ghost" className="min-h-11" disabled={!canCreate || mut.isPending} onClick={() => setQuickCreate(true)}><Plus className="mr-1 h-4 w-4" /> Novo cliente</Button></div>
-        <CustomerCombobox customers={customerOptions} value={f.cliente_id} onValueChange={v => setF(prev => ({ ...prev, cliente_id: v }))} loading={loadingCustomers} error={customersError} onRetry={() => void retryCustomers()} disabled={!canCreate || mut.isPending} />
+        <CustomerCombobox customers={customerOptions} onSearch={(query) => cli({ data: { query } })} value={f.cliente_id} onValueChange={v => setF(prev => ({ ...prev, cliente_id: v }))} disabled={!canCreate || mut.isPending} />
         {(initialCustomerError || (initialCustomer && !initialCustomer.cliente)) && <p role="alert" className="text-sm text-destructive">Não foi possível selecionar o cliente. Pesquise um cadastro da sua empresa.</p>}
       </div>
       <div className="space-y-2"><Label>Serviço</Label>
