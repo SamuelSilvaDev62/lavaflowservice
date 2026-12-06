@@ -104,6 +104,7 @@ export function ServiceDescription({
               <span className="block break-words pb-1">{item}</span>
               <select
                 className="block min-h-11 w-full rounded-md border bg-background px-2"
+                aria-label={item}
                 value={estado}
                 onChange={(e) => {
                   const next = e.target.value as Answer["estado"];
