@@ -4,9 +4,7 @@
 
 LavaFlow combines day-to-day operations, customer history, scheduling, loyalty/commercial workflows, reporting and an intelligent assistance layer in one responsive product.
 
-**Live demo:** https://lavaflowservice.lovable.app
-
-![LavaFlow dashboard](https://screenshot2.lovable.dev/9c476acf-a552-4877-a3c1-91dbbd41e19e/id-preview-32bd42e6--6aaafcd6-e965-47dc-964f-94e46c7a24ec.lovable.app-1787662165437.png)
+**Application:** https://lavaflowservice.lovable.app
 
 ## The problem
 
