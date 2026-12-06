@@ -1,5 +1,5 @@
-import { fetchEntitlement } from "@/lib/entitlements.server";
-import { assertDemoActionAllowed } from "@/lib/demo-policy";
+import { fetchEntitlement } from "./entitlements.server.ts";
+import { assertDemoActionAllowed } from "./demo-policy.ts";
 
 /** Mandatory preflight for any future provider/queue/cron message delivery. */
 export async function assertAutomaticMessagingAllowed(
