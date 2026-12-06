@@ -7,6 +7,7 @@ import { bookingPhoneLookupSuffix, isSameBookingPhone, normalizeBookingPhone } f
 import { orderPeriodStart, selectOrderPage, summarizeOrders, type OrderIndex } from "@/lib/ordens-model";
 import { canAdvanceWorkOrder } from "@/lib/os-transitions";
 import { customerRegistrationSchema } from "@/lib/customer-registration";
+import { normalizeCustomerSearchQuery } from "@/lib/customer-search";
 import type { Database } from "@/integrations/supabase/types";
 
 // ============ DASHBOARD METRICS ============
@@ -1326,10 +1327,9 @@ export const listCustomerOptions = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { ownerId } = await getOwnerScope(supabase, userId);
-    const query = data.query.trim().replace(/[,%()\\]/g, " ").replace(/\s+/g, " ");
+    const { query, digits } = normalizeCustomerSearchQuery(data.query);
     let request = supabase.from("clientes").select("id, nome, telefone").eq("owner_id", ownerId).order("nome", { ascending: true }).limit(30);
     if (query) {
-      const digits = query.replace(/\D/g, "");
       const patterns = ["nome.ilike.%"+query+"%", "telefone.ilike.%"+query+"%"];
       if (digits && digits !== query) patterns.push("telefone.ilike.%"+digits+"%");
       request = request.or(patterns.join(","));
