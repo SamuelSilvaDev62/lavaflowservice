@@ -30,7 +30,8 @@ function Tracking() {
   const valid = /^[A-Za-z0-9_-]{43}$/.test(token);
   const q = useQuery({
     queryKey: ["acompanhamento", slug, token], queryFn: () => read({ data: { slug, token } }),
-    enabled: valid, staleTime: 0, gcTime: 0, retry: 1, refetchInterval: 10000, refetchOnWindowFocus: true,
+    enabled: (query) => valid && query.state.data !== null,
+    staleTime: 0, gcTime: 0, retry: 1, refetchInterval: 10000, refetchOnWindowFocus: true,
   });
   const status = q.data;
   const title = !valid ? "Link indisponível" : q.isError ? "Não foi possível atualizar o acompanhamento" :

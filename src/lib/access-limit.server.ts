@@ -26,10 +26,10 @@ export async function enforceAccessLimit(
   const buckets: { key: string; max: number; seconds: number }[] = [];
   const add = async (key: string, max: number) =>
     buckets.push({ key: await digest(key), max, seconds: policy.seconds });
-  if (!scope.tenant) {
+  if (!scope.tenant || action === "tracking") {
     await add(`${action}:global`, policy.global);
     if (ip) await add(`${action}:ip:${ip}`, policy.ip);
-  } else {
+  } else if ("tenant" in policy) {
     await add(`${action}:tenant:${scope.tenant}`, policy.tenant);
     if (scope.identity)
       await add(`${action}:identity:${scope.tenant}:${scope.identity}`, policy.identity);

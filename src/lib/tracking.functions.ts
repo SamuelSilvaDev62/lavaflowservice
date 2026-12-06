@@ -11,6 +11,8 @@ export const consultarAcompanhamento = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!/^[A-Za-z0-9_-]{43}$/.test(data.token)) return null;
+    const { enforceAccessLimit } = await import("@/lib/access-limit.server");
+    await enforceAccessLimit("tracking");
     const { createHash } = await import("node:crypto");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: state, error } = await supabaseAdmin.rpc("consultar_acompanhamento", {

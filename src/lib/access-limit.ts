@@ -1,5 +1,6 @@
 /** Server-owned policies; never accept limits, bucket keys or IPs from payloads. */
 export const ACCESS_LIMITS = {
+  tracking: { seconds: 60, global: 12000, ip: 240 },
   otp: { seconds: 300, identity: 5, tenant: 60, global: 1000, ip: 20 },
   booking: { seconds: 600, identity: 5, tenant: 60, global: 1000, ip: 20 },
   pin: { seconds: 300, identity: 5, tenant: 100, global: 2000, ip: 30 },
