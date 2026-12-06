@@ -8,6 +8,7 @@ import { orderPeriodStart, selectOrderPage, summarizeOrders, type OrderIndex } f
 import { canAdvanceWorkOrder } from "@/lib/os-transitions";
 import { customerRegistrationSchema } from "@/lib/customer-registration";
 import { normalizeCustomerSearchQuery } from "@/lib/customer-search";
+import { addCustomerOrders, type CustomerHistory } from "@/lib/customer-history";
 import type { Database } from "@/integrations/supabase/types";
 
 // ============ DASHBOARD METRICS ============
@@ -1108,7 +1109,10 @@ export const getFila = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const { ownerId } = await getOwnerScope(supabase, userId);
-    const { data, error } = await supabase
+    const inicio = localDateIso() + "T00:00:00-03:00";
+    const fim = localDateIso(1) + "T00:00:00-03:00";
+    const pageSize = 500;
+    const fetchPage = (offset: number) => supabase
       .from("ordens_servico")
       .select(`
         id, status, posicao, valor, created_at, iniciado_em, finalizado_em, entregue_em,
@@ -1121,9 +1125,16 @@ export const getFila = createServerFn({ method: "GET" })
       `)
       .eq("owner_id", ownerId)
       .in("status", ["aguardando", "em_lavagem", "finalizacao", "pronto", "entregue"])
-      .order("posicao", { ascending: true });
-    if (error) throw error;
-    return { ordens: data ?? [] };
+      .or(`status.neq.entregue,and(status.eq.entregue,entregue_em.gte.${inicio},entregue_em.lt.${fim})`)
+      .order("posicao", { ascending: true }).order("id").range(offset, offset + pageSize - 1);
+    const ordens: NonNullable<Awaited<ReturnType<typeof fetchPage>>["data"]> = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await fetchPage(offset);
+      if (error) throw error;
+      ordens.push(...(data ?? []));
+      if ((data?.length ?? 0) < pageSize) break;
+    }
+    return { ordens };
   });
 
 export const updateOrdemStatus = createServerFn({ method: "POST" })
@@ -1344,26 +1355,32 @@ export const listClientes = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const { ownerId } = await getOwnerScope(supabase, userId);
-    const ninetyAgo = new Date(Date.now() - 90 * 86_400_000).toISOString();
-    const [{ data: clientes }, { data: ordens }] = await Promise.all([
-      supabase.from("clientes").select("id, nome, telefone, origem_cliente, pontos_saldo, created_at").eq("owner_id", ownerId).order("nome"),
-      supabase.from("ordens_servico").select("cliente_id, created_at, valor").eq("owner_id", ownerId).gte("created_at", ninetyAgo),
-    ]);
-    const lastVisit = new Map<string, string>();
-    const totalGasto = new Map<string, number>();
-    const visitas = new Map<string, number>();
-    (ordens ?? []).forEach((o) => {
-      if (!lastVisit.has(o.cliente_id) || lastVisit.get(o.cliente_id)! < o.created_at) lastVisit.set(o.cliente_id, o.created_at);
-      totalGasto.set(o.cliente_id, (totalGasto.get(o.cliente_id) ?? 0) + Number(o.valor ?? 0));
-      visitas.set(o.cliente_id, (visitas.get(o.cliente_id) ?? 0) + 1);
-    });
+    const cutoff = new Date(Date.now() - 90 * 86_400_000).toISOString();
+    const pageSize = 500;
+    const history = new Map<string, CustomerHistory>();
+    const fetchCustomers = (offset: number) => supabase.from("clientes")
+      .select("id, nome, telefone, origem_cliente, pontos_saldo, created_at")
+      .eq("owner_id", ownerId).order("id").range(offset, offset + pageSize - 1);
+    const clientes: NonNullable<Awaited<ReturnType<typeof fetchCustomers>>["data"]> = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await fetchCustomers(offset);
+      if (error) throw error;
+      clientes.push(...(data ?? []));
+      if ((data?.length ?? 0) < pageSize) break;
+    }
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("ordens_servico")
+        .select("cliente_id, created_at, valor").eq("owner_id", ownerId)
+        .order("id").range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      addCustomerOrders(history, data ?? [], cutoff);
+      if ((data?.length ?? 0) < pageSize) break;
+    }
     return {
-      clientes: (clientes ?? []).map((c) => ({
+      clientes: clientes.map(c => ({
         ...c,
-        ultima_visita: lastVisit.get(c.id) ?? null,
-        total_gasto: totalGasto.get(c.id) ?? 0,
-        visitas: visitas.get(c.id) ?? 0,
-      })),
+        ...(history.get(c.id) ?? { ultima_os: null, ultima_visita: null, visitas: 0, total_gasto: 0 }),
+      })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     };
   });
 
