@@ -21,8 +21,8 @@ def run():
     other = os.environ["LAVAFLOW_TEST_OTHER_SLUG"]
     legacy = os.environ["LAVAFLOW_TEST_LEGACY_SERVICE"]
     name = f"Lavagem detalhada {uuid4().hex[:8]}"
-    description = "Aspiração interna e limpeza das rodas em uma lavagem."
-    revised = "Aspiração interna e rodas incluídas."
+    description = "Uma lavagem para quem quer cuidar dos detalhes."
+    revised = "Uma limpeza mais cuidadosa para o seu carro."
     errors = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("LAVAFLOW_CHROMIUM_PATH"),
@@ -52,19 +52,23 @@ def run():
         owner.get_by_text("Preços por porte", exact=True).click()
         for size, value in [("Pequeno", "60"), ("Grande", "120")]:
             owner.get_by_label(f"{size} (R$)").fill(value)
-        owner.get_by_role("button", name="Me ajude a descrever este serviço").click()
-        for item, answer in [("aspiração interna", "incluso"), ("limpeza das rodas", "incluso"),
-                             ("higienização dos bancos", "extra")]:
-            owner.get_by_label(f"O serviço inclui {item}?").select_option(answer)
-        owner.get_by_role("button", name="Gerar sugestão").click()
-        expect(owner.get_by_label("Descrição curta")).to_have_value("Inclui aspiração interna e limpeza das rodas.")
+        owner.get_by_role("button", name="Usar sugestões para este serviço").click()
+        for item, answer in [("Aspiração interna", "incluso"), ("Limpeza das rodas", "incluso"),
+                             ("Higienização dos bancos", "extra")]:
+            owner.get_by_label(item, exact=True).select_option(answer)
+        expect(owner.get_by_label("Descrição curta")).to_have_value("Para quem quer uma limpeza mais cuidadosa do veículo.")
         owner.get_by_label("Descrição curta").fill(description)
-        owner.get_by_text("Prévia do agendamento", exact=True).click()
+        owner.get_by_role("button", name="Ver prévia", exact=True).click()
+        owner.get_by_role("button", name="Voltar a editar a descrição").click()
+        expect(owner.get_by_label("Higienização dos bancos", exact=True)).to_have_value("extra")
+        expect(owner.get_by_label("Duração (min)")).to_have_value("45")
+        owner.get_by_role("button", name="Ver prévia", exact=True).click()
         preview = owner.locator("form").get_by_role("article", name=name)
         expect(preview.get_by_text("O preço varia conforme o porte")).to_be_visible()
         owner.get_by_label("Porte do veículo").select_option("pequeno")
         preview.get_by_text("Ver detalhes").click()
         assert "cantos das portas" not in preview.inner_text()
+        expect(preview.get_by_text("Dúvidas comuns")).to_have_count(0)
         preview_text = preview.inner_text()
         owner.get_by_role("button", name="Salvar como rascunho").click()
         entry = owner.get_by_role("article", name=name)
@@ -75,7 +79,7 @@ def run():
 
         def confirm():
             entry.get_by_role("button", name="Editar").click()
-            owner.get_by_role("button", name="Confirmar versão").click()
+            owner.get_by_role("button", name="Salvar serviço").click()
             expect(entry.get_by_text(re.compile("rascunho", re.I))).to_have_count(0)
 
         confirm()
