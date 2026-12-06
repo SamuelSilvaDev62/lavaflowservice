@@ -92,6 +92,8 @@ export type Database = {
           taxa_leva_traz: number
           veiculo_id: string | null
           porte_veiculo: string | null
+          acompanhamento_hash: string | null
+          acompanhamento_expira_em: string | null
           preco_reservado: number | null
         }
         Insert: {
@@ -120,6 +122,8 @@ export type Database = {
           taxa_leva_traz?: number
           veiculo_id?: string | null
           porte_veiculo?: string | null
+          acompanhamento_hash?: string | null
+          acompanhamento_expira_em?: string | null
           preco_reservado?: number | null
         }
         Update: {
@@ -148,6 +152,8 @@ export type Database = {
           taxa_leva_traz?: number
           veiculo_id?: string | null
           porte_veiculo?: string | null
+          acompanhamento_hash?: string | null
+          acompanhamento_expira_em?: string | null
           preco_reservado?: number | null
         }
         Relationships: [
@@ -2004,6 +2010,7 @@ export type Database = {
           tempo_estimado_min: number
         }[]
       }
+      consultar_acompanhamento: { Args: { p_slug: string; p_hash: string }; Returns: string | null }
       salvar_vitrine_servico: {
         Args: { p_id: string; p_revisao: number; p_publicar: boolean; p_form: Json }
         Returns: number

@@ -57,6 +57,13 @@
       "when": 1796554119619,
       "tag": "0007_vitrine_servicos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796579104108,
+      "tag": "0008_acompanhamento_privado",
+      "breakpoints": true
     }
   ]
 }

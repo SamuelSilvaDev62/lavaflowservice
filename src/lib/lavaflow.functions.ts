@@ -3828,7 +3828,7 @@ export const listAgendamentos = createServerFn({ method: "GET" })
     let q = supabase.from("agendamentos")
       .select(`id, data_agendada, hora_agendada, status, observacoes, ordem_id, created_at,
                leva_traz, endereco_retirada, endereco_devolucao, horario_retirada, horario_devolucao,
-               observacoes_leva_traz, taxa_leva_traz, leva_traz_status, porte_veiculo, preco_reservado,
+               observacoes_leva_traz, taxa_leva_traz, leva_traz_status, acompanhamento_expira_em, porte_veiculo, preco_reservado,
                cliente_id, veiculo_id, servico_id, funcionario_id,
                clientes:cliente_id(nome, telefone),
                veiculos:veiculo_id(placa, modelo),
@@ -4229,9 +4229,14 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
       cliente_id = novo.id;
     }
 
+    const { createHash, randomBytes } = await import("node:crypto");
+    const token = randomBytes(32).toString("base64url");
+    const expires = new Date(Date.parse(data.data + "T" + data.hora + ":00-03:00") + 7 * 86400000);
     const { data: reserva, error: e2 } = await supabaseAdmin.from("agendamentos").insert({
       owner_id, cliente_id, servico_id: data.servico_id ?? null,
       data_agendada: data.data, hora_agendada: hora,
+      acompanhamento_hash: createHash("sha256").update(token).digest("hex"),
+      acompanhamento_expira_em: expires.toISOString(),
       porte_veiculo: data.porte_veiculo ?? null,
       preco_reservado: data.servico_id ? data.preco_exibido ?? null : null,
       observacoes: data.veiculo ? `Veículo: ${data.veiculo}. ${data.observacoes ?? ""}`.trim() : data.observacoes ?? null,
@@ -4244,7 +4249,7 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
       evento: "solicitacao_agendamento",
       metadata: { servico_id: data.servico_id ?? null, data: data.data, hora: data.hora, origem: data.origem },
     } as any);
-    return { ok: true, preco_reservado: reserva.preco_reservado };
+    return { ok: true, preco_reservado: reserva.preco_reservado, token };
   });
 
 // ============ FIDELIDADE — MENSAGENS INTELIGENTES ============

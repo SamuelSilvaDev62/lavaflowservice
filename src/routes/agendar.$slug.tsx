@@ -100,7 +100,7 @@ function Page() {
   const [telefone, setTelefone] = useState("");
   const [veiculo, setVeiculo] = useState("");
   const [obs, setObs] = useState("");
-  const [receipt, setReceipt] = useState<{ nome: string; preco: number | null } | null>(null);
+  const [receipt, setReceipt] = useState<{ href: string; nome: string; preco: number | null } | null>(null);
 
   const tz = "America/Sao_Paulo";
   const { data: slotsData, isFetching: loadingSlots } = useQuery({
@@ -138,7 +138,7 @@ function Page() {
         },
       }),
     onSuccess: (result) => {
-      setReceipt({ nome: selectedServico?.nome ?? "", preco: result.preco_reservado });
+      setReceipt({ href: "/acompanhar/" + encodeURIComponent(slug) + "#" + result.token, nome: selectedServico?.nome ?? "", preco: result.preco_reservado });
       queryClient.invalidateQueries({ queryKey: ["slots", slug] });
     },
     onError: (e: Error) => {
@@ -456,7 +456,7 @@ function SummaryPill({ servico, price, dataSel, hora }: { servico?: Servico; pri
   );
 }
 
-function SentScreen({ empresa, receipt, porte, dataSel, hora, onReset }: { empresa: any; receipt: { nome: string; preco: number | null }; porte: VehicleSize | null; dataSel: string; hora: string; onReset: () => void }) {
+function SentScreen({ empresa, receipt, porte, dataSel, hora, onReset }: { empresa: any; receipt: { href: string; nome: string; preco: number | null }; porte: VehicleSize | null; dataSel: string; hora: string; onReset: () => void }) {
   const whats = phoneHref(empresa.whatsapp ?? empresa.telefone);
   return (
     <div className="grid min-h-dvh place-content-center bg-background px-4">
@@ -477,6 +477,12 @@ function SentScreen({ empresa, receipt, porte, dataSel, hora, onReset }: { empre
               <p className="text-xs text-muted-foreground">{dateBr(dataSel)} às {hora}{porte && ` · ${sizeLabels[porte]}`}{receipt.preco != null && ` · ${brl(receipt.preco)}`}</p>
             </div>
           )}
+          <Button asChild className="w-full"><a href={receipt.href}>Acompanhar meu serviço</a></Button>
+          <Button variant="outline" className="w-full" onClick={async () => {
+            const link = new URL(receipt.href, window.location.origin).href;
+            try { await navigator.clipboard.writeText(link); toast.success("Link privado copiado."); }
+            catch { window.prompt("Copie seu link privado", link); }
+          }}>Copiar link privado</Button>
           {googleMapsDirectionsUrl(empresa.endereco) && (
             <Button asChild variant="outline" className="w-full">
               <a href={googleMapsDirectionsUrl(empresa.endereco)!} target="_blank" rel="noopener noreferrer">

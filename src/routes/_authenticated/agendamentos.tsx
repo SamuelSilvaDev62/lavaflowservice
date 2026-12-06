@@ -29,6 +29,7 @@ import {
   getColaboradoresDisponiveis, getClienteDetalhe, type AgendamentoStatus,
 } from "@/lib/lavaflow.functions";
 import { brl, dateBr } from "@/lib/format";
+import { revogarAcompanhamento } from "@/lib/tracking.functions";
 import { sizeLabels, type VehicleSize } from "@/lib/service-showcase";
 import { waLink } from "@/lib/whatsapp";
 import { appendBusinessLocation } from "@/lib/business-location";
@@ -478,6 +479,12 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
     onError: (e: any) => toast.error(e?.message ?? "Erro"),
   });
 
+  const revoke = useServerFn(revogarAcompanhamento);
+  const revokeLink = useMutation({
+    mutationFn: () => revoke({ data: { id: a.id } }),
+    onSuccess: () => { invalidate(); toast.success("Link privado desativado."); },
+    onError: () => toast.error("Não foi possível desativar o link."),
+  });
   const tel = a.clientes?.telefone;
   const msgConfirm = appendBusinessLocation(`Olá ${a.clientes?.nome}!\n\nSeu horário foi reservado com sucesso.\n\nData: ${dateBr(a.data_agendada)}\nHorário: ${a.hora_agendada?.slice(0,5)}\nServiço: ${a.servicos?.nome ?? "-"}\n\nAguardamos você.`, empresa?.nome_fantasia, empresa?.endereco);
   const msgLembrete = appendBusinessLocation(`Olá ${a.clientes?.nome}!\n\nPassando para lembrar do seu agendamento ${dateBr(a.data_agendada)} às ${a.hora_agendada?.slice(0,5)}.\n\nEstamos te esperando.`, empresa?.nome_fantasia, empresa?.endereco);
@@ -539,6 +546,10 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
           {a.observacoes && <Row label="Observações" value={a.observacoes} />}
         </div>
 
+        {a.acompanhamento_expira_em && Date.parse(a.acompanhamento_expira_em) > Date.now() &&
+          <Button variant="outline" disabled={revokeLink.isPending} onClick={() => {
+            if (window.confirm("Desativar definitivamente o link privado deste atendimento?")) revokeLink.mutate();
+          }}>Desativar link de acompanhamento</Button>}
         <AtribuirColaboradorInline agendamentoId={a.id} atual={a.funcionario_id ?? ""} />
 
         <div className="space-y-2 overflow-y-auto">
