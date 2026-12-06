@@ -474,7 +474,7 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
   });
   const start = useMutation({
     mutationFn: () => ini({ data: { id: a.id } }),
-    onSuccess: () => { invalidate(); toast.success("Atendimento iniciado - OS criada na fila"); setOpen(false); },
+    onSuccess: () => { invalidate(); toast.success("Atendimento aberto. A OS está na fila."); setOpen(false); },
     onError: (e: any) => toast.error(e?.message ?? "Erro"),
   });
 
@@ -544,7 +544,7 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
         <div className="space-y-2 overflow-y-auto">
           {ativo && (a.status === "agendado" || a.status === "confirmado") && (
             <Button className="w-full h-12 justify-start" onClick={() => start.mutate()} disabled={start.isPending}>
-              <Play className="h-4 w-4 mr-2" /> Iniciar atendimento
+              <Play className="h-4 w-4 mr-2" /> Abrir atendimento
             </Button>
           )}
           {a.status === "agendado" && (

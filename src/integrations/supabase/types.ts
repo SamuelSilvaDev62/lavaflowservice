@@ -2022,6 +2022,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      iniciar_lavagem_os: {
+        Args: { p_owner: string; p_ordem: string; p_funcionario: string | null; p_usuario: string | null }
+        Returns: undefined
+      }
+      registrar_vistoria_entrada: {
+        Args: { p_owner: string; p_ordem: string; p_funcionario: string; p_status: string; p_itens: Json; p_observacoes: string | null; p_oportunidades: Json }
+        Returns: undefined
+      }
       iniciar_atendimento_atomico: {
         Args: {
           p_agendamento_id: string

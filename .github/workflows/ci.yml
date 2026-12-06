@@ -63,6 +63,11 @@ jobs:
           export PATH="$(pg_config --bindir):$PATH"
           python3 tests/service-showcase-postgres.test.py
 
+      - name: Inspection and wash workflow tests
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          python3 tests/inspection-workflow-postgres.test.py
+
       - name: Typecheck
         run: npx tsc --noEmit
 

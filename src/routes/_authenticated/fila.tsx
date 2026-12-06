@@ -98,7 +98,7 @@ function FilaPage() {
   const logsFn = useServerFn(getWhatsappLogs);
   const dadosFn = useServerFn(getDadosMensagemPronto);
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["fila"], queryFn: () => getFn() });
+  const { data, isLoading } = useQuery({ queryKey: ["fila"], queryFn: () => getFn(), refetchInterval: 30_000 });
   const { data: logsData } = useQuery({ queryKey: ["wa-logs"], queryFn: () => logsFn() });
 
   const [activeMobile, setActiveMobile] = useState<OsStatus>("aguardando");
