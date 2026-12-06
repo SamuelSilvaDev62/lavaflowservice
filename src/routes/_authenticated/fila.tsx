@@ -126,7 +126,9 @@ function FilaPage() {
     const ordem = data?.ordens.find((o) => o.id === id);
     if (ordem?.status === status) return;
     if (!ordem || !canAdvanceWorkOrder(ordem.status, status)) {
-      toast.warning("A OS só pode avançar. Para corrigir uma etapa anterior, procure a liderança.");
+      toast.warning(ordem?.status === "aguardando"
+        ? "Inicie a lavagem antes de avançar para essa etapa."
+        : "A OS só pode avançar. Para corrigir uma etapa anterior, procure a liderança.");
       return;
     }
     mut.mutate({ id, status });
