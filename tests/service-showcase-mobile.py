@@ -53,6 +53,7 @@ def run():
         for size, value in [("Pequeno", "60"), ("Grande", "120")]:
             owner.get_by_label(f"{size} (R$)").fill(value)
         owner.get_by_role("button", name="Usar sugestões para este serviço").click()
+        expect(owner.get_by_text("Dúvidas sobre o serviço", exact=False)).to_have_count(0)
         for item, answer in [("Aspiração interna", "incluso"), ("Limpeza das rodas", "incluso"),
                              ("Higienização dos bancos", "extra")]:
             owner.get_by_label(item, exact=True).select_option(answer)

@@ -37,8 +37,6 @@ export function ServiceDescription({
           : a.estado === "indisponivel" || a.estado === "desconhecido"),
     ).length < 32;
   const updateItems = (next: Answer[]) => update(applyItems(next, details));
-  const updateFaq = (duvidas: typeof details.duvidas) =>
-    update({ vitrine_detalhes: { ...details, duvidas } });
   const customItem = custom.trim();
   const canAdd =
     customItem &&
@@ -178,86 +176,6 @@ export function ServiceDescription({
           </Button>
         )}
       </div>
-      <details
-        className="space-y-3 rounded-lg border p-3"
-        open={details.duvidas.length > 0 || undefined}
-      >
-        <summary className="cursor-pointer text-sm font-semibold">
-          Dúvidas sobre o serviço (opcional)
-        </summary>
-        <p className="text-xs text-muted-foreground">
-          Explique o resultado, os limites ou os cuidados. Não repita os itens acima.
-        </p>
-        {details.duvidas.map((q, i) => (
-          <fieldset key={i} className="space-y-2 rounded-lg border p-2 text-sm">
-            <legend className="px-1 font-semibold">Dúvida {i + 1}</legend>
-            <label className="block">
-              <span>Pergunta</span>
-              <Input
-                maxLength={180}
-                value={q.pergunta}
-                onChange={(e) =>
-                  updateFaq(
-                    details.duvidas.map((row, j) =>
-                      i === j ? { ...row, pergunta: e.target.value } : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label className="block">
-              <span>Resposta</span>
-              <Textarea
-                rows={2}
-                maxLength={400}
-                value={q.resposta}
-                onChange={(e) =>
-                  updateFaq(
-                    details.duvidas.map((row, j) =>
-                      i === j ? { ...row, resposta: e.target.value } : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => updateFaq(details.duvidas.filter((_, j) => i !== j))}
-            >
-              Remover dúvida
-            </Button>
-          </fieldset>
-        ))}
-        {details.duvidas.length < 3 && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => updateFaq([...details.duvidas, { pergunta: "", resposta: "" }])}
-            >
-              Adicionar dúvida
-            </Button>
-            {template.faq &&
-              !details.duvidas.some(
-                (q) => itemKey(q.pergunta) === itemKey(template.faq!.pergunta),
-              ) && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    if (template.faq) updateFaq([...details.duvidas, template.faq]);
-                  }}
-                >
-                  Usar pergunta sugerida
-                </Button>
-              )}
-          </div>
-        )}
-      </details>
       <div className="space-y-1">
         <Button type="submit" variant="secondary" disabled={!form.nome.trim()}>
           Salvar e ver prévia
