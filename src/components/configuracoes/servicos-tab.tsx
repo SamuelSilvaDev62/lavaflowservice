@@ -78,15 +78,22 @@ function CatalogEditor({ userId }: { userId: string }) {
   const mut = useMutation({
     mutationFn: (publicar: boolean) =>
       save({ data: { id: entry.id, revisao: entry.revisao, form, publicar } }),
-    onSuccess: async (_result, publicar) => {
+    onSuccess: async ({ revisao }, publicar) => {
+      if (!publicar) {
+        setEntry((current) => ({ ...current, revisao, pendente: true }));
+        showPreview();
+        toast.success("Rascunho salvo.");
+        await qc.invalidateQueries({ queryKey: ["catalogo-servicos", userId] });
+        return;
+      }
       setEntry(freshEntry());
       setSize(null);
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["catalogo-servicos"] }),
+        qc.invalidateQueries({ queryKey: ["catalogo-servicos", userId] }),
         qc.invalidateQueries({ queryKey: ["servicos"] }),
         qc.invalidateQueries({ queryKey: ["empresa-publica"] }),
       ]);
-      toast.success(publicar ? "Serviço salvo." : "Rascunho salvo.");
+      toast.success("Serviço salvo.");
     },
     onError: (e: Error) => {
       toast.error(e.message || "Erro ao salvar serviço");
@@ -272,12 +279,7 @@ function CatalogEditor({ userId }: { userId: string }) {
                 </div>
               </details>
               <div ref={description} tabIndex={-1} className="scroll-mt-4">
-                <ServiceDescription
-                  key={entry.id}
-                  form={form}
-                  update={update}
-                  showPreview={showPreview}
-                />
+                <ServiceDescription key={entry.id} form={form} update={update} />
               </div>
               <details className="space-y-3 rounded-lg border p-3">
                 <summary className="cursor-pointer text-sm font-semibold">
@@ -381,9 +383,6 @@ function CatalogEditor({ userId }: { userId: string }) {
                 )}
               </details>
               <div className="grid gap-2">
-                <Button type="submit" variant="outline" disabled={!form.nome.trim()}>
-                  Salvar como rascunho
-                </Button>
                 <Button
                   type="button"
                   disabled={

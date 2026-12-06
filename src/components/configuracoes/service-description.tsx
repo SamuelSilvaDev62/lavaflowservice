@@ -16,11 +16,9 @@ import {
 export function ServiceDescription({
   form,
   update,
-  showPreview,
 }: {
   form: ServiceForm;
   update: (fields: Partial<ServiceForm>) => void;
-  showPreview: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [custom, setCustom] = useState("");
@@ -260,9 +258,14 @@ export function ServiceDescription({
           </div>
         )}
       </details>
-      <Button type="button" variant="secondary" onClick={showPreview}>
-        Ver prévia
-      </Button>
+      <div className="space-y-1">
+        <Button type="submit" variant="secondary" disabled={!form.nome.trim()}>
+          Salvar e ver prévia
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Salva um rascunho. O agendamento só muda quando você toca em “Salvar serviço”.
+        </p>
+      </div>
     </section>
   );
 }

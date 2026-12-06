@@ -58,11 +58,13 @@ def run():
             owner.get_by_label(item, exact=True).select_option(answer)
         expect(owner.get_by_label("Descrição curta")).to_have_value("Para quem quer uma limpeza mais cuidadosa do veículo.")
         owner.get_by_label("Descrição curta").fill(description)
-        owner.get_by_role("button", name="Ver prévia", exact=True).click()
+        owner.get_by_role("button", name="Salvar e ver prévia", exact=True).click()
         owner.get_by_role("button", name="Voltar a editar a descrição").click()
         expect(owner.get_by_label("Higienização dos bancos", exact=True)).to_have_value("extra")
         expect(owner.get_by_label("Duração (min)")).to_have_value("45")
-        owner.get_by_role("button", name="Ver prévia", exact=True).click()
+        draft_description = description + " Confira o que está incluso."
+        owner.get_by_label("Descrição curta").fill(draft_description)
+        owner.get_by_role("button", name="Salvar e ver prévia", exact=True).click()
         preview = owner.locator("form").get_by_role("article", name=name)
         expect(preview.get_by_text("O preço varia conforme o porte")).to_be_visible()
         owner.get_by_label("Porte do veículo").select_option("pequeno")
@@ -70,15 +72,14 @@ def run():
         assert "cantos das portas" not in preview.inner_text()
         expect(preview.get_by_text("Dúvidas comuns")).to_have_count(0)
         preview_text = preview.inner_text()
-        owner.get_by_role("button", name="Salvar como rascunho").click()
-        entry = owner.get_by_role("article", name=name)
+        entry = owner.get_by_role("article", name=name).filter(has=owner.get_by_role("button", name="Editar"))
         expect(entry.get_by_text("Rascunho", exact=True)).to_be_visible()
         visit()
         card = guest.get_by_role("article", name=name)
         expect(card).to_have_count(0)
 
         def confirm():
-            entry.get_by_role("button", name="Editar").click()
+            # Consecutive draft saves should carry the new revision forward without reopening.
             owner.get_by_role("button", name="Salvar serviço").click()
             expect(entry.get_by_text(re.compile("rascunho", re.I))).to_have_count(0)
 
@@ -90,10 +91,10 @@ def run():
         assert card.inner_text() == preview_text
         entry.get_by_role("button", name="Editar").click()
         owner.get_by_label("Descrição curta").fill(revised)
-        owner.get_by_role("button", name="Salvar como rascunho").click()
+        owner.get_by_role("button", name="Salvar e ver prévia").click()
         expect(entry.get_by_text("Alterações em rascunho")).to_be_visible()
         visit()
-        expect(card.get_by_text(description)).to_be_visible()
+        expect(card.get_by_text(draft_description)).to_be_visible()
         visit(other)
         expect(card).to_have_count(0)
         confirm()
