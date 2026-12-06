@@ -1,97 +1,155 @@
-import { useState, memo } from "react";
+import { useId } from "react";
 import { Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { brl } from "@/lib/format";
+import {
+  cleanDetails,
+  priceForSize,
+  sizeLabels,
+  sizes,
+  type ShowcaseService,
+  type VehicleSize,
+} from "@/lib/service-showcase";
 import { cn } from "@/lib/utils";
 
-export interface ServiceCardProps {
-  nome: string;
-  preco?: number | null;
-  categoria?: string | null;
-  tempoMin?: number | null;
-  fotoUrl?: string | null;
-  descricao?: string | null;
-  selected?: boolean;
-  onClick?: () => void;
-  className?: string;
-}
-
-function formatDuracao(min?: number | null) {
-  if (!min || min <= 0) return null;
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h}h ${m}min` : `${h}h`;
-}
-
-export const ServiceCard = memo(function ServiceCard({
-  nome,
-  preco,
-  categoria,
-  tempoMin,
-  fotoUrl,
-  descricao,
-  selected,
-  onClick,
-  className,
-}: ServiceCardProps) {
-  const [loaded, setLoaded] = useState(false);
-  const duracao = formatDuracao(tempoMin);
-  const interactive = Boolean(onClick);
-
+export function VehicleSizeField({
+  value,
+  onChange,
+}: {
+  value: VehicleSize | null;
+  onChange: (size: VehicleSize | null) => void;
+}) {
+  const id = useId();
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      disabled={!interactive}
+    <div className="space-y-1">
+      <label htmlFor={id} className="text-sm font-semibold">
+        Porte do veículo
+      </label>
+      <select
+        id={id}
+        className="block min-h-11 w-full rounded-md border bg-background px-3 text-sm"
+        value={value ?? ""}
+        onChange={(e) => onChange((e.target.value || null) as VehicleSize | null)}
+      >
+        <option value="">Selecione o porte</option>
+        {sizes.map((s) => (
+          <option key={s} value={s}>
+            {sizeLabels[s]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function ServiceCard({
+  service,
+  size,
+  selected,
+  onChoose,
+}: {
+  service: ShowcaseService;
+  size: VehicleSize | null;
+  selected?: boolean;
+  onChoose?: () => void;
+}) {
+  const price = priceForSize(service, size);
+  const { inclusos, extras, duvidas } = cleanDetails(service.vitrine_detalhes);
+  return (
+    <article
+      aria-label={service.nome || "Serviço"}
       className={cn(
-        "group relative flex w-full flex-col overflow-hidden rounded-2xl bg-card text-left transition-premium",
-        interactive ? "cursor-pointer hover-lift press-scale" : "cursor-default",
-        selected
-          ? "shadow-[var(--shadow-neo-inset)] ring-2 ring-primary"
-          : "shadow-[var(--shadow-neo-sm)] hover:shadow-[var(--shadow-neo)]",
-        className,
+        "min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm",
+        selected && "ring-2 ring-primary",
       )}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        {!loaded && <div className="absolute inset-0 skeleton-shimmer" aria-hidden />}
-        {fotoUrl ? (
-          <img
-            src={fotoUrl}
-            alt={nome}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setLoaded(true)}
-            className={cn(
-              "h-full w-full object-cover transition-opacity duration-300",
-              loaded ? "image-fade-in opacity-100" : "opacity-0",
-            )}
-          />
+      {service.foto_url && (
+        <img
+          src={service.foto_url}
+          alt=""
+          loading="lazy"
+          className="aspect-[2.5] w-full rounded-lg object-cover"
+        />
+      )}
+      {service.categoria && (
+        <Badge variant="secondary" className="max-w-full whitespace-normal break-words">
+          {service.categoria}
+        </Badge>
+      )}
+      <h3 className="break-words font-display text-lg font-semibold leading-tight">
+        {service.nome}
+      </h3>
+      {service.descricao?.trim() && (
+        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">
+          {service.descricao}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        {!size && price !== null ? (
+          <span>Preço único para todos os portes</span>
+        ) : price !== null ? (
+          <strong className="text-primary">{brl(price)}</strong>
         ) : (
-          <div className="absolute inset-0 grid place-content-center text-xs text-muted-foreground">Sem imagem</div>
+          <span>
+            {size || service.preco_padrao === null
+              ? "Preço a informar"
+              : "O preço varia conforme o porte"}
+          </span>
         )}
-        {categoria && (
-          <Badge variant="secondary" className="absolute left-2 top-2 backdrop-blur bg-card/80 capitalize">
-            {categoria}
-          </Badge>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 font-display font-semibold leading-tight truncate">{nome}</h3>
-          {typeof preco === "number" && preco > 0 && (
-            <span className="shrink-0 font-display text-xl font-bold tabular-nums text-primary">{brl(preco)}</span>
-          )}
-        </div>
-        {descricao && <p className="line-clamp-2 text-xs text-muted-foreground">{descricao}</p>}
-        {duracao && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Clock className="h-3.5 w-3.5" aria-hidden />
-            <span>{duracao}</span>
-          </p>
+        {service.tempo_estimado_min != null && (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="size-4" aria-hidden />
+            {service.tempo_estimado_min} min
+          </span>
         )}
       </div>
-    </button>
+      {inclusos.length + extras.length + duvidas.length > 0 && (
+        <details className="rounded-lg border px-3">
+          <summary className="cursor-pointer py-3 text-sm font-semibold">Ver detalhes</summary>
+          <div className="space-y-3 pb-3 text-sm">
+            {(
+              [
+                ["O que está incluso", inclusos],
+                ["Cobrado à parte", extras],
+              ] as const
+            ).map(
+              ([title, items]) =>
+                items.length > 0 && (
+                  <div key={title}>
+                    <h4 className="font-semibold">{title}</h4>
+                    <ul className="list-disc space-y-1 break-words pl-5">
+                      {items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ),
+            )}
+            {duvidas.length > 0 && (
+              <div>
+                <h4 className="font-semibold">Dúvidas comuns</h4>
+                <dl className="space-y-2 break-words">
+                  {duvidas.map((faq, i) => (
+                    <div key={i}>
+                      <dt className="font-medium">{faq.pergunta}</dt>
+                      <dd className="text-muted-foreground">{faq.resposta}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+      <Button
+        type="button"
+        className="min-h-11 w-full whitespace-normal"
+        disabled={price === null || !onChoose}
+        onClick={onChoose}
+      >
+        Escolher e ver horários
+      </Button>
+    </article>
   );
-});
+}

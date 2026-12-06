@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,11 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { BookingStepper } from "@/components/booking-stepper";
-import { ServiceCard } from "@/components/service-card";
+import { ServiceCard, VehicleSizeField } from "@/components/service-card";
 import { TimeSlotPicker } from "@/components/booking/time-slot-picker";
+import { priceForSize, sizeLabels, type ShowcaseService, type VehicleSize } from "@/lib/service-showcase";
 import { brl, dateBr } from "@/lib/format";
 import { googleMapsDirectionsUrl } from "@/lib/business-location";
-import { accessibleForeground, safeBookingBranding } from "@/lib/booking-branding";
+import { accessibleForeground, bookingThemeStyle, safeBookingBranding } from "@/lib/booking-branding";
 import { getEmpresaPublica, getHorariosDisponiveis, solicitarAgendamentoPublico } from "@/lib/lavaflow.functions";
 import {
   ArrowLeft,
@@ -35,7 +35,10 @@ export const Route = createFileRoute("/agendar/$slug")({
   validateSearch: (search: Record<string, unknown>) => ({
     utm_source: search["utm_source"] === "google" ? "google" : undefined,
   }),
-  component: Page,
+  component: function BookingRoute() {
+    const { slug } = Route.useParams();
+    return <Page key={slug} />;
+  },
   head: ({ params }) => ({
     meta: [
       { title: `Agendar lavagem - ${params.slug}` },
@@ -48,16 +51,7 @@ export const Route = createFileRoute("/agendar/$slug")({
   }),
 });
 
-type Servico = {
-  id: string;
-  nome: string;
-  preco_padrao?: number | null;
-  descricao?: string | null;
-  tempo_estimado_min?: number | null;
-  categoria?: string | null;
-  foto_url?: string | null;
-  pontos_gerados?: number | null;
-};
+type Servico = ShowcaseService & { id: string; pontos_gerados?: number | null };
 
 function todayIsoSP() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -98,6 +92,7 @@ function Page() {
   });
 
   const [step, setStep] = useState(0);
+  const [porte, setPorte] = useState<VehicleSize | null>(null);
   const [servicoId, setServicoId] = useState("");
   const [dataSel, setDataSel] = useState<string>(todayIsoSP());
   const [hora, setHora] = useState("");
@@ -105,7 +100,7 @@ function Page() {
   const [telefone, setTelefone] = useState("");
   const [veiculo, setVeiculo] = useState("");
   const [obs, setObs] = useState("");
-  const [sent, setSent] = useState(false);
+  const [receipt, setReceipt] = useState<{ nome: string; preco: number | null } | null>(null);
 
   const tz = "America/Sao_Paulo";
   const { data: slotsData, isFetching: loadingSlots } = useQuery({
@@ -122,6 +117,8 @@ function Page() {
   const branding = safeBookingBranding(data?.branding);
   const selectedServico = servicos.find((s) => s.id === servicoId);
 
+  const price = selectedServico ? priceForSize(selectedServico, porte) : null;
+
   const diasSemana = (data?.config?.dias_semana as number[] | undefined) ?? [1, 2, 3, 4, 5, 6];
 
   const mut = useMutation({
@@ -134,25 +131,32 @@ function Page() {
           telefone,
           veiculo: veiculo || undefined,
           servico_id: servicoId || null,
+          porte_veiculo: porte, preco_exibido: price,
           data: dataSel,
           hora,
           observacoes: obs || undefined,
         },
       }),
-    onSuccess: () => {
-      setSent(true);
+    onSuccess: (result) => {
+      setReceipt({ nome: selectedServico?.nome ?? "", preco: result.preco_reservado });
       queryClient.invalidateQueries({ queryKey: ["slots", slug] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Não foi possível enviar"),
+    onError: (e: Error) => {
+      toast.error(e.message || "Não foi possível enviar");
+      if (/preço mudou|[sS]erviço indisponível/.test(e.message)) {
+        setStep(0); setHora("");
+        void queryClient.invalidateQueries({ queryKey: ["empresa-publica", slug] });
+      }
+    },
   });
 
   const canNext = useMemo(() => {
-    if (step === 0) return !!servicoId;
+    if (step === 0) return !!selectedServico && price !== null;
     if (step === 1) return !!dataSel;
     if (step === 2) return !!hora;
     if (step === 3) return nome.trim().length >= 2 && telefone.replace(/\D/g, "").length >= 8;
     return false;
-  }, [step, servicoId, dataSel, hora, nome, telefone]);
+  }, [step, selectedServico, price, dataSel, hora, nome, telefone]);
 
   if (isLoading) {
     return <div className="grid min-h-dvh place-content-center bg-background text-sm text-muted-foreground">Carregando…</div>;
@@ -161,16 +165,15 @@ function Page() {
     return <div className="grid min-h-dvh place-content-center px-6 text-center text-muted-foreground">Link inválido ou empresa não encontrada.</div>;
   }
 
-  if (sent) {
-    return <SentScreen empresa={empresa} servico={selectedServico} dataSel={dataSel} hora={hora} onReset={() => { setSent(false); setStep(0); setServicoId(""); setHora(""); }} />;
+  if (receipt) {
+    return <SentScreen empresa={empresa} receipt={receipt} porte={porte} dataSel={dataSel} hora={hora} onReset={() => {
+      setReceipt(null); setStep(0); setServicoId(""); setPorte(null); setHora(""); setDataSel(todayIsoSP());
+      setNome(""); setTelefone(""); setVeiculo(""); setObs("");
+    }} />;
   }
 
   return (
-    <div className="min-h-dvh bg-background pb-32" style={{
-      ["--primary" as any]: branding.primary_color,
-      ["--primary-foreground" as any]: accessibleForeground(branding.primary_color),
-      ["--ring" as any]: branding.primary_color,
-    }}>
+    <div className="min-h-dvh bg-background pb-32" style={bookingThemeStyle(branding)}>
       <Header empresa={empresa} branding={branding} />
 
       <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-5">
@@ -182,7 +185,7 @@ function Page() {
           {step === 0 && (
             <ServicosStep
               servicos={servicos}
-              selectedId={servicoId}
+              selectedId={servicoId} porte={porte} onSize={setPorte}
               onSelect={(id) => { setServicoId(id); setStep(1); }}
             />
           )}
@@ -205,7 +208,7 @@ function Page() {
           )}
           {step === 3 && (
             <ConfirmarStep
-              servico={selectedServico}
+              servico={selectedServico} porte={porte} price={price}
               dataSel={dataSel}
               hora={hora}
               nome={nome} setNome={setNome}
@@ -225,7 +228,7 @@ function Page() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
           ) : null}
-          <SummaryPill servico={selectedServico} dataSel={dataSel} hora={hora} />
+          <SummaryPill servico={selectedServico} price={price} dataSel={dataSel} hora={hora} />
           {step < 3 ? (
             <Button size="lg" disabled={!canNext} onClick={() => setStep((s) => Math.min(3, s + 1))} className="ml-auto">
               Continuar <ArrowRight className="ml-1 h-4 w-4" />
@@ -313,43 +316,25 @@ function Hero({ empresa, branding }: { empresa: any; branding: ReturnType<typeof
               <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{empresa.horario_funcionamento}</span>
             )}
           </div>
-          <Badge variant="secondary" className="mt-1">Agende em menos de 1 minuto</Badge>
         </div>
       </CardContent>
     </Card>
   );
 }
 
-function ServicosStep({ servicos, selectedId, onSelect }: { servicos: Servico[]; selectedId: string; onSelect: (id: string) => void }) {
-  if (!servicos.length) {
-    return (
-      <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Nenhum serviço disponível para agendamento online ainda.</CardContent></Card>
-    );
-  }
-  return (
-    <div className="space-y-3">
-      <div>
-        <h2 className="font-display text-lg font-bold">Escolha o serviço</h2>
-        <p className="text-xs text-muted-foreground">Toque em um cartão para selecionar.</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 list-stagger" style={{ ["--stagger" as any]: "60ms" }}>
-        {servicos.map((s, i) => (
-          <div key={s.id} style={{ ["--i" as any]: i }}>
-            <ServiceCard
-              nome={s.nome}
-              preco={Number(s.preco_padrao ?? 0)}
-              categoria={s.categoria}
-              tempoMin={s.tempo_estimado_min}
-              fotoUrl={s.foto_url}
-              descricao={s.descricao}
-              selected={selectedId === s.id}
-              onClick={() => onSelect(s.id)}
-            />
-          </div>
-        ))}
-      </div>
+function ServicosStep({ servicos, selectedId, porte, onSize, onSelect }: {
+  servicos: Servico[]; selectedId: string; porte: VehicleSize | null;
+  onSize: (size: VehicleSize | null) => void; onSelect: (id: string) => void;
+}) {
+  if (!servicos.length) return <Card><CardContent className="p-6 text-center text-sm">Nenhum serviço disponível para agendamento online ainda.</CardContent></Card>;
+  return <div className="space-y-4">
+    <h2 className="font-display text-lg font-bold">Escolha o serviço</h2>
+    <VehicleSizeField value={porte} onChange={onSize} />
+    <div className="grid items-start gap-3 sm:grid-cols-2">
+      {servicos.map((s) => <ServiceCard key={s.id} service={s} size={porte}
+        selected={selectedId === s.id} onChoose={() => onSelect(s.id)} />)}
     </div>
-  );
+  </div>;
 }
 
 function DataStep({ value, onChange, diasSemana }: { value: string; onChange: (d: string) => void; diasSemana: number[] }) {
@@ -399,7 +384,7 @@ function HoraStep({ dataSel, slots, hora, onChange, loading, duracaoMin }: { dat
 }
 
 function ConfirmarStep({
-  servico, dataSel, hora,
+  servico, dataSel, hora, porte, price,
   nome, setNome, telefone, setTelefone, veiculo, setVeiculo, obs, setObs,
 }: any) {
   return (
@@ -415,7 +400,8 @@ function ConfirmarStep({
           <SummaryRow label="Data" value={dateBr(dataSel)} />
           <SummaryRow label="Horário" value={hora || "—"} />
           {servico?.tempo_estimado_min ? <SummaryRow label="Duração" value={`${servico.tempo_estimado_min} min`} /> : null}
-          <SummaryRow label="Valor" value={brl(Number(servico?.preco_padrao ?? 0))} bold />
+          {porte && <SummaryRow label="Porte" value={sizeLabels[porte as VehicleSize]} />}
+          {price != null && <SummaryRow label="Valor" value={brl(price)} bold />}
           {Number(servico?.pontos_gerados ?? 0) > 0 && (
             <SummaryRow label="Pontos" value={`+${servico.pontos_gerados}`} />
           )}
@@ -456,7 +442,7 @@ function SummaryRow({ label, value, bold }: { label: string; value: string; bold
   );
 }
 
-function SummaryPill({ servico, dataSel, hora }: { servico?: Servico; dataSel: string; hora: string }) {
+function SummaryPill({ servico, price, dataSel, hora }: { servico?: Servico; price: number | null; dataSel: string; hora: string }) {
   if (!servico) {
     return <div className="min-w-0 flex-1 text-xs text-muted-foreground">Comece escolhendo um serviço</div>;
   }
@@ -464,13 +450,13 @@ function SummaryPill({ servico, dataSel, hora }: { servico?: Servico; dataSel: s
     <div className="min-w-0 flex-1">
       <p className="truncate text-xs font-semibold">{servico.nome}</p>
       <p className="truncate text-[11px] text-muted-foreground tabular-nums">
-        {dateBr(dataSel)}{hora ? ` · ${hora}` : ""} · {brl(Number(servico.preco_padrao ?? 0))}
+        {dateBr(dataSel)}{hora ? ` · ${hora}` : ""}{price !== null && ` · ${brl(price)}`}
       </p>
     </div>
   );
 }
 
-function SentScreen({ empresa, servico, dataSel, hora, onReset }: { empresa: any; servico?: Servico; dataSel: string; hora: string; onReset: () => void }) {
+function SentScreen({ empresa, receipt, porte, dataSel, hora, onReset }: { empresa: any; receipt: { nome: string; preco: number | null }; porte: VehicleSize | null; dataSel: string; hora: string; onReset: () => void }) {
   const whats = phoneHref(empresa.whatsapp ?? empresa.telefone);
   return (
     <div className="grid min-h-dvh place-content-center bg-background px-4">
@@ -485,10 +471,10 @@ function SentScreen({ empresa, servico, dataSel, hora, onReset }: { empresa: any
               {empresa.nome_fantasia} recebeu seu pedido e vai confirmar pelo WhatsApp.
             </p>
           </div>
-          {servico && (
+          {receipt.nome && (
             <div className="rounded-2xl border bg-muted/40 p-3 text-left text-sm">
-              <p className="font-semibold">{servico.nome}</p>
-              <p className="text-xs text-muted-foreground">{dateBr(dataSel)} às {hora} · {brl(Number(servico.preco_padrao ?? 0))}</p>
+              <p className="font-semibold">{receipt.nome}</p>
+              <p className="text-xs text-muted-foreground">{dateBr(dataSel)} às {hora}{porte && ` · ${sizeLabels[porte]}`}{receipt.preco != null && ` · ${brl(receipt.preco)}`}</p>
             </div>
           )}
           {googleMapsDirectionsUrl(empresa.endereco) && (

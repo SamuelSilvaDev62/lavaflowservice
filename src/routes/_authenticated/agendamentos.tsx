@@ -29,6 +29,7 @@ import {
   getColaboradoresDisponiveis, getClienteDetalhe, type AgendamentoStatus,
 } from "@/lib/lavaflow.functions";
 import { brl, dateBr } from "@/lib/format";
+import { sizeLabels, type VehicleSize } from "@/lib/service-showcase";
 import { waLink } from "@/lib/whatsapp";
 import { appendBusinessLocation } from "@/lib/business-location";
 import { toast } from "sonner";
@@ -113,7 +114,7 @@ function groupByDate(items: any[]) {
 }
 
 function estimatedValue(items: any[]) {
-  return items.reduce((sum, a) => sum + Number(a.servicos?.preco_padrao ?? 0) + Number(a.taxa_leva_traz ?? 0), 0);
+  return items.reduce((sum, a) => sum + Number(a.preco_reservado ?? a.servicos?.preco_padrao ?? 0) + Number(a.taxa_leva_traz ?? 0), 0);
 }
 
 function Page() {
@@ -531,6 +532,8 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
         <div className="space-y-1 text-sm mb-4">
           <Row label="Serviço" value={a.servicos?.nome ?? "-"} />
           <Row label="Veículo" value={a.veiculos?.placa ?? "-"} />
+          {a.porte_veiculo && <Row label="Porte" value={sizeLabels[a.porte_veiculo as VehicleSize]} />}
+          {a.preco_reservado != null && <Row label="Preço reservado" value={brl(a.preco_reservado)} />}
           <Row label="Data" value={dateBr(a.data_agendada)} />
           <Row label="Colaborador" value={a.funcionarios?.nome ?? "Sem definir"} />
           {a.observacoes && <Row label="Observações" value={a.observacoes} />}

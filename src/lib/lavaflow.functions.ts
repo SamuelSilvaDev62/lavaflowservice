@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { safeBookingBranding } from "@/lib/booking-branding";
+import { cleanDetails, priceForSize } from "@/lib/service-showcase";
 import { appointmentForecast, countOperationStages } from "@/lib/dashboard-metrics";
 import { bookingPhoneLookupSuffix, isSameBookingPhone, normalizeBookingPhone } from "@/lib/booking-customer-phone";
 import { orderPeriodStart, selectOrderPage, summarizeOrders, type OrderIndex } from "@/lib/ordens-model";
@@ -233,7 +234,7 @@ export const getDashboardOperacional = createServerFn({ method: "GET" })
     const [{ data: agendamentos }, { data: ordens }, { data: ordensFinalizadas }, { data: funcionarios }, { data: ordensEntregues30 }, { data: agendaCfg }, { data: servicosAtivos }] = await Promise.all([
       supabase.from("agendamentos")
         .select(`id, data_agendada, hora_agendada, status, leva_traz, endereco_retirada, endereco_devolucao,
-                 horario_retirada, horario_devolucao, taxa_leva_traz, cliente_id, servico_id, funcionario_id,
+                 horario_retirada, horario_devolucao, taxa_leva_traz, preco_reservado, cliente_id, servico_id, funcionario_id,
                  clientes:cliente_id(nome, telefone), veiculos:veiculo_id(placa, marca, modelo, cor, vehicle_year),
                  servicos:servico_id(nome, preco_padrao), funcionarios:funcionario_id(nome)`)
         .eq("owner_id", ownerId)
@@ -1832,32 +1833,6 @@ export const listServicos = createServerFn({ method: "GET" })
     const { ownerId } = await getOwnerScope(context.supabase, context.userId);
     const { data } = await context.supabase.from("servicos").select("*").eq("owner_id", ownerId).order("nome");
     return { servicos: data ?? [] };
-  });
-
-export const upsertServico = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({
-    id: z.string().uuid().optional(),
-    nome: z.string().min(1).max(80),
-    preco_padrao: z.number().min(0),
-    categoria: z.string().max(80).optional().nullable(),
-    descricao: z.string().max(1000).optional().nullable(),
-    tempo_estimado_min: z.number().int().min(1).max(1440).default(30),
-    pontos_gerados: z.number().int().min(0).max(100000).default(0),
-    comissao_tipo: z.enum(["fixo", "percentual"]).optional().nullable(),
-    comissao_valor: z.number().min(0).max(100000).default(0),
-    disponivel_online: z.boolean().default(true),
-    foto_url: z.string().max(500).optional().nullable(),
-    ativo: z.boolean().default(true),
-  }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { ownerId } = await getOwnerScope(context.supabase, context.userId);
-    const row = { ...data, owner_id: ownerId };
-    const { error } = data.id
-      ? await context.supabase.from("servicos").update(row).eq("id", data.id).eq("owner_id", ownerId)
-      : await context.supabase.from("servicos").insert(row);
-    if (error) throw error;
-    return { ok: true };
   });
 
 // ============ EQUIPE ============
@@ -3853,7 +3828,7 @@ export const listAgendamentos = createServerFn({ method: "GET" })
     let q = supabase.from("agendamentos")
       .select(`id, data_agendada, hora_agendada, status, observacoes, ordem_id, created_at,
                leva_traz, endereco_retirada, endereco_devolucao, horario_retirada, horario_devolucao,
-               observacoes_leva_traz, taxa_leva_traz, leva_traz_status,
+               observacoes_leva_traz, taxa_leva_traz, leva_traz_status, porte_veiculo, preco_reservado,
                cliente_id, veiculo_id, servico_id, funcionario_id,
                clientes:cliente_id(nome, telefone),
                veiculos:veiculo_id(placa, modelo),
@@ -4073,11 +4048,12 @@ export const getEmpresaPublica = createServerFn({ method: "GET" })
     const { data: emp } = await supabaseAdmin.rpc("get_empresa_by_slug", { _slug: data.slug });
     const empresa = (emp ?? [])[0];
     if (!empresa) throw new Error("Empresa não encontrada");
-    const [{ data: servicos }, { data: cfg }, { data: recompensas }] = await Promise.all([
+    const [{ data: servicos, error: catalogError }, { data: cfg }, { data: recompensas }] = await Promise.all([
       supabaseAdmin.rpc("get_servicos_publicos", { _owner: empresa.owner_id }),
       supabaseAdmin.rpc("get_agenda_config_publica", { _owner: empresa.owner_id }),
       supabaseAdmin.from("recompensas").select("id, nome, custo_pontos, ativo").eq("owner_id", empresa.owner_id).eq("ativo", true).order("custo_pontos"),
     ]);
+    if (catalogError) throw new Error("Não foi possível carregar os serviços.");
     await supabaseAdmin.from("public_page_events").insert({
       owner_id: empresa.owner_id,
       slug: data.slug,
@@ -4095,7 +4071,7 @@ export const getEmpresaPublica = createServerFn({ method: "GET" })
     return {
       empresa,
       branding: safeBookingBranding(bookingBranding as any),
-      servicos: servicos ?? [],
+      servicos: (servicos ?? []).map((s) => ({ ...s, vitrine_detalhes: cleanDetails(s.vitrine_detalhes) })),
       recompensas: recompensas ?? [],
       config: (cfg ?? [])[0] ?? { hora_inicio: "08:00", hora_fim: "18:00", dias_semana: [1,2,3,4,5,6], intervalo_min: 30, capacidade_simultanea: 1 },
     };
@@ -4181,6 +4157,8 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
     origem: z.enum(["publico", "google"]).default("publico"),
     nome: z.string().trim().min(2).max(120),
     telefone: z.string().trim().min(8).max(20).refine(v => normalizeBookingPhone(v).length >= 8, "Informe um telefone válido."),
+    porte_veiculo: z.enum(["pequeno", "medio", "grande"]).nullable().optional(),
+    preco_exibido: z.number().finite().nonnegative().nullable().optional(),
     veiculo: z.string().max(60).optional(),
     servico_id: z.string().uuid().nullable().optional(),
     data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -4198,6 +4176,17 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
     await enforceAccessLimit("booking", { tenant: owner_id, identity: normalizeBookingPhone(data.telefone) });
     const hora = data.hora + ":00";
 
+    if (data.servico_id) {
+      const { data: service, error } = await supabaseAdmin.from("servicos")
+        .select("preco_padrao, preco_pequeno, preco_medio, preco_grande")
+        .eq("owner_id", owner_id).eq("id", data.servico_id).eq("ativo", true).not("disponivel_online", "is", false).maybeSingle();
+      if (error) throw new Error("Não foi possível consultar o serviço.");
+      if (!service) throw new Error("Serviço indisponível neste estabelecimento.");
+      const price = priceForSize(service, data.porte_veiculo ?? null);
+      if (price === null) throw new Error("Selecione o porte do veículo.");
+      if (data.preco_exibido != null && data.preco_exibido !== price)
+        throw new Error("O preço mudou. Confira o catálogo antes de reservar.");
+    }
     // Verifica capacidade
     const { data: cfgRows } = await supabaseAdmin.rpc("get_agenda_config_publica", { _owner: owner_id });
     const cap = (cfgRows ?? [])[0]?.capacidade_simultanea ?? 1;
@@ -4240,20 +4229,22 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
       cliente_id = novo.id;
     }
 
-    const { error: e2 } = await supabaseAdmin.from("agendamentos").insert({
+    const { data: reserva, error: e2 } = await supabaseAdmin.from("agendamentos").insert({
       owner_id, cliente_id, servico_id: data.servico_id ?? null,
       data_agendada: data.data, hora_agendada: hora,
+      porte_veiculo: data.porte_veiculo ?? null,
+      preco_reservado: data.servico_id ? data.preco_exibido ?? null : null,
       observacoes: data.veiculo ? `Veículo: ${data.veiculo}. ${data.observacoes ?? ""}`.trim() : data.observacoes ?? null,
       origem: data.origem,
-    });
-    if (e2) throw e2;
+    }).select("preco_reservado").single();
+    if (e2) throw new Error(e2.message);
     await supabaseAdmin.from("public_page_events").insert({
       owner_id,
       slug: data.slug,
       evento: "solicitacao_agendamento",
       metadata: { servico_id: data.servico_id ?? null, data: data.data, hora: data.hora, origem: data.origem },
     } as any);
-    return { ok: true };
+    return { ok: true, preco_reservado: reserva.preco_reservado };
   });
 
 // ============ FIDELIDADE — MENSAGENS INTELIGENTES ============
