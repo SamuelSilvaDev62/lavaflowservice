@@ -6,7 +6,7 @@ import {
   requiredTierFor,
   type Entitlement,
   type FeatureKey,
-} from "@/lib/plans";
+} from "./plans.ts";
 
 type TenantRole = "owner" | "admin" | "gerente" | "atendente" | "lavador" | "colaborador";
 
@@ -64,7 +64,7 @@ export class FeatureBlockedError extends Error {
  */
 export async function assertFeature(ownerId: string, feature: FeatureKey): Promise<Entitlement | null> {
   if (isFreeFeature(feature)) return null;
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await import("../integrations/supabase/client.server.ts");
   let entitlement: Entitlement;
   try {
     entitlement = await fetchEntitlement(supabaseAdmin, ownerId);
