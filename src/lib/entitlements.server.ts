@@ -6,7 +6,7 @@ import {
   requiredTierFor,
   type Entitlement,
   type FeatureKey,
-} from "@/lib/plans";
+} from "./plans.ts";
 
 type TenantRole = "owner" | "admin" | "gerente" | "atendente" | "lavador" | "colaborador";
 
@@ -32,7 +32,7 @@ export async function resolveOwnerScope(supabase: any, userId: string) {
 export async function fetchEntitlement(supabase: any, ownerId: string): Promise<Entitlement> {
   const { data, error } = await supabase
     .from("tenant_subscriptions")
-    .select("plan, subscription_status, is_founders, stripe_price_id, current_period_end, trial_ends_at, cancel_at_period_end, stripe_customer_id, updated_at")
+    .select("plan, subscription_status, is_founders, is_demo, stripe_price_id, current_period_end, trial_ends_at, cancel_at_period_end, stripe_customer_id, updated_at")
     .eq("owner_id", ownerId)
     .maybeSingle();
   if (error) throw new Error("Não foi possível consultar o plano do estabelecimento.");
@@ -64,7 +64,7 @@ export class FeatureBlockedError extends Error {
  */
 export async function assertFeature(ownerId: string, feature: FeatureKey): Promise<Entitlement | null> {
   if (isFreeFeature(feature)) return null;
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await import("../integrations/supabase/client.server.ts");
   let entitlement: Entitlement;
   try {
     entitlement = await fetchEntitlement(supabaseAdmin, ownerId);

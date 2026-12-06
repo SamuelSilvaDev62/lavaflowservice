@@ -589,6 +589,33 @@ export type Database = {
           },
         ]
       }
+      digital_presence: {
+        Row: {
+          confirmations: Json
+          owner_id: string
+          profile_url: string
+          review_url: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          confirmations?: Json
+          owner_id: string
+          profile_url?: string
+          review_url?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Update: {
+          confirmations?: Json
+          owner_id?: string
+          profile_url?: string
+          review_url?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
       empresa: {
         Row: {
           created_at: string
@@ -1620,6 +1647,7 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           id: string
+          is_demo: boolean
           is_founders: boolean
           owner_id: string
           plan: Database["public"]["Enums"]["app_plan"] | null
@@ -1635,6 +1663,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           id?: string
+          is_demo?: boolean
           is_founders?: boolean
           owner_id: string
           plan?: Database["public"]["Enums"]["app_plan"] | null
@@ -1650,6 +1679,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           id?: string
+          is_demo?: boolean
           is_founders?: boolean
           owner_id?: string
           plan?: Database["public"]["Enums"]["app_plan"] | null
@@ -1782,6 +1812,21 @@ export type Database = {
       }
     }
     Views: {
+      admin_real_tenants: {
+        Row: {
+          empresa_id: string | null
+          owner_id: string | null
+        }
+        Insert: {
+          empresa_id?: string | null
+          owner_id?: string | null
+        }
+        Update: {
+          empresa_id?: string | null
+          owner_id?: string | null
+        }
+        Relationships: []
+      }
       funcionarios_self: {
         Row: {
           ativo: boolean | null
@@ -1961,6 +2006,10 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }[]
+      }
+      set_digital_presence_confirmation: {
+        Args: { p_done: boolean; p_step: string }
+        Returns: undefined
       }
       set_member_role: {
         Args: {
