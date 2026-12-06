@@ -1322,21 +1322,21 @@ export const listOrdensPage = createServerFn({ method: "GET" })
 // ============ CLIENTES ============
 export const listCustomerOptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((data: { query?: string }) => z.object({ query: z.string().trim().max(120).optional().default("") }).parse(data))
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { ownerId } = await getOwnerScope(supabase, userId);
-    const clientes: { id: string; nome: string; telefone: string | null }[] = [];
-    const pageSize = 500;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("clientes")
-        .select("id, nome, telefone").eq("owner_id", ownerId)
-        .order("id").range(offset, offset + pageSize - 1);
-      if (error) throw new Error("Não foi possível carregar os clientes.");
-      clientes.push(...(data ?? []));
-      if (!data || data.length < pageSize) break;
+    const query = data.query.trim().replace(/[,%()\\]/g, " ").replace(/\\s+/g, " ");
+    let request = supabase.from("clientes").select("id, nome, telefone").eq("owner_id", ownerId).order("nome", { ascending: true }).limit(30);
+    if (query) {
+      const digits = query.replace(/\\D/g, "");
+      const patterns = ["nome.ilike.%"+query+"%", "telefone.ilike.%"+query+"%"];
+      if (digits && digits !== query) patterns.push("telefone.ilike.%"+digits+"%");
+      request = request.or(patterns.join(","));
     }
-    clientes.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-    return { clientes };
+    const { data: clientes, error } = await request;
+    if (error) throw new Error("Não foi possível pesquisar os clientes.");
+    return { clientes: (clientes ?? []) as { id: string; nome: string; telefone: string | null }[] };
   });
 
 export const listClientes = createServerFn({ method: "GET" })
