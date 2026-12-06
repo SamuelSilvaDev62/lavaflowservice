@@ -38,6 +38,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Tests import application modules; install dependencies before executing them.
+      # package.json is ahead of the committed lockfile, so do not rewrite the lock in CI.
+      - name: Install dependencies
+        run: npm install --package-lock=false --no-audit --no-fund
+
       - name: Business rules regression tests
         run: node --experimental-strip-types --test tests/*.test.mjs
 
@@ -52,11 +57,6 @@ jobs:
 
       - name: Booking customer phone regression tests
         run: node --experimental-strip-types --test tests/booking-customer-phone.test.mjs
-
-      - name: Install dependencies
-        # package.json is currently ahead of the committed lockfile. We validate
-        # the declared dependency graph without mutating/depending on that stale lock.
-        run: npm install --package-lock=false --no-audit --no-fund
 
       - name: Typecheck
         run: npx tsc --noEmit
