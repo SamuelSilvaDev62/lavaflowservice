@@ -9,6 +9,8 @@ export const num = (v: number | null | undefined) =>
 
 export const dateBr = (iso: string | Date | null | undefined) => {
   if (!iso) return "—";
+  // A calendar date has no time zone. Parsing it as UTC moves it to the previous day in Brazil.
+  if (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.split("-").reverse().join("/");
   const d = typeof iso === "string" ? new Date(iso) : iso;
   return d.toLocaleDateString("pt-BR");
 };

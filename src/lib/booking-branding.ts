@@ -42,3 +42,11 @@ export function safeBookingBranding(value: Partial<BookingBranding> | null | und
     tagline: typeof value?.tagline === "string" ? value.tagline.slice(0, 120) : null,
   };
 }
+
+export function bookingThemeStyle(branding: BookingBranding) {
+  return {
+    "--primary": branding.primary_color,
+    "--primary-foreground": accessibleForeground(branding.primary_color),
+    "--ring": branding.primary_color,
+  } as import("react").CSSProperties;
+}

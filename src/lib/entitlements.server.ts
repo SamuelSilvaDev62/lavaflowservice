@@ -6,7 +6,7 @@ import {
   requiredTierFor,
   type Entitlement,
   type FeatureKey,
-} from "@/lib/plans";
+} from "./plans.ts";
 
 type TenantRole = "owner" | "admin" | "gerente" | "atendente" | "lavador" | "colaborador";
 
