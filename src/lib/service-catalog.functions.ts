@@ -114,8 +114,7 @@ export const salvarCatalogoServico = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { form, publicar } = data;
     if (publicar) {
-      if (form.sugestao_pendente)
-        throw new Error("Gere a sugestão com as respostas atuais antes de confirmar.");
+      if (form.sugestao_pendente) throw new Error("Revise os itens do serviço antes de salvar.");
       if (form.preco_padrao === null || form.tempo_estimado_min === null)
         throw new Error("Informe o preço padrão e a duração.");
       if (form.vitrine_detalhes?.duvidas.some((q) => Boolean(q.pergunta) !== Boolean(q.resposta)))
