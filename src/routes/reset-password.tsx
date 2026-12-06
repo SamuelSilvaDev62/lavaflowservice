@@ -34,12 +34,8 @@ function ResetPasswordPage() {
       }
     });
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted && data.session) {
-        setCanReset(true);
-        setChecking(false);
-      }
-    });
+    // Não basta existir uma sessão: só o evento PASSWORD_RECOVERY autoriza
+    // a redefinição nesta tela. Isso impede que uma sessão comum abra o formulário.
 
     // Se nenhuma sessão de recuperação for detectada, o link está expirado/inválido.
     const timer = window.setTimeout(() => {
