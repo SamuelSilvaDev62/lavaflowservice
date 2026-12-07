@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingChannel, googleBookingUrl, googleMetrics, isGoogleReference, presenceChecklist, reviewInvitation } from '../src/lib/digital-presence.ts';
+import { appendGoogleReviewInvitation, bookingChannel, googleBookingUrl, googleMetrics, isGoogleReference, presenceChecklist, reviewInvitation } from '../src/lib/digital-presence.ts';
 
 test('link público de agendamento identifica origem Google', () => {
   assert.equal(googleBookingUrl('lava-teste'), 'https://lavaflowservice.lovable.app/agendar/lava-teste?utm_source=google&utm_medium=organic&utm_campaign=perfil_empresa');
@@ -30,4 +30,15 @@ test('convite de avaliação não oferece incentivo nem pede nota positiva', () 
   const text = reviewInvitation('Lava Teste', 'https://g.page/r/x/review');
   assert.match(text, /Não oferecemos benefícios/);
   assert.doesNotMatch(text, /5 estrelas|desconto/i);
+});
+
+test('aviso manual preserva a mensagem e só acrescenta um convite com link válido', () => {
+  const original = 'Seu veículo está pronto para retirada!';
+  const link = 'https://g.page/r/lava-exemplo/review';
+  const withInvite = appendGoogleReviewInvitation(original, ` ${link} `);
+  assert.equal(withInvite, `${original}\n\nSe quiser contar como foi sua experiência, avalie a gente no Google: ${link}`);
+  for (const invalid of [null, '', '   ', 'http://g.page/r/id/review', 'https://google.com.example.com/']) {
+    assert.equal(appendGoogleReviewInvitation(original, invalid), original);
+  }
+  assert.equal(appendGoogleReviewInvitation(withInvite, link), withInvite);
 });

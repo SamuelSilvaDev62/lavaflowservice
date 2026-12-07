@@ -4258,7 +4258,7 @@ export const getDadosMensagemPronto = createServerFn({ method: "POST" })
     const { ownerId } = await getOwnerScope(supabase, userId);
     const { data: ordem, error } = await supabase
       .from("ordens_servico")
-      .select(`id, valor, cliente_id,
+      .select(`id, valor, cliente_id, status,
         clientes:cliente_id(id, nome, telefone, pontos_saldo),
         veiculos:veiculo_id(placa),
         servicos:servico_id(nome)`)
@@ -4268,13 +4268,31 @@ export const getDadosMensagemPronto = createServerFn({ method: "POST" })
     if (error) throw error;
     const cliente: any = ordem.clientes;
 
-    const [{ data: cfg }, { data: recompensas }, { data: visitasRows }] = await Promise.all([
+    // A notificação manual de fila não pode depender de um recurso premium.
+    const reviewUrlPromise = async () => {
+      if (ordem.status !== "pronto" && ordem.status !== "entregue") return null;
+      try {
+        await assertPlanFeature(ownerId, "oportunidades");
+        const { data: presence, error: presenceError } = await supabase
+          .from("digital_presence")
+          .select("review_url")
+          .eq("owner_id", ownerId)
+          .maybeSingle();
+        return presenceError ? null : (presence?.review_url ?? null);
+      } catch {
+        return null;
+      }
+    };
+
+    const [{ data: cfg }, { data: recompensas }, { data: visitasRows }, reviewUrl] = await Promise.all([
       supabase.from("fidelidade_config").select("pontos_por_lavagem, pontos_por_real").eq("owner_id", ownerId).maybeSingle(),
       supabase.from("recompensas").select("id, nome, custo_pontos, ativo").eq("owner_id", ownerId).eq("ativo", true).order("custo_pontos"),
       supabase.from("ordens_servico").select("id", { count: "exact", head: false }).eq("owner_id", ownerId).eq("cliente_id", cliente?.id),
+      reviewUrlPromise(),
     ]);
 
     return {
+      reviewUrl,
       cliente: {
         id: cliente?.id,
         nome: cliente?.nome ?? "Cliente",

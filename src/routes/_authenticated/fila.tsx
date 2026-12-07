@@ -11,6 +11,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, Dr
 import { getFila, updateOrdemStatus, logWhatsappEnvio, getWhatsappLogs, getDadosMensagemPronto, type OsStatus } from "@/lib/lavaflow.functions";
 import { brl, dateTimeBr } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { appendGoogleReviewInvitation } from "@/lib/digital-presence";
 import { buildReadyVehicleMessage, getFidelidadeTemplates } from "@/lib/fidelidade-messages";
 import { canAdvanceWorkOrder } from "@/lib/os-transitions";
 import { DndContext, useDraggable, useDroppable, type DragEndEvent, PointerSensor, useSensor, useSensors, TouchSensor } from "@dnd-kit/core";
@@ -66,7 +67,7 @@ async function disparaWhatsappPronto(
       recompensas: dados.recompensas,
       templates: getFidelidadeTemplates(),
     });
-    msg = built.message;
+    msg = appendGoogleReviewInvitation(built.message, dados.reviewUrl);
     cenario = built.cenario;
   } catch (err) {
     console.warn("Falha ao gerar mensagem de fidelidade, usando fallback", err);

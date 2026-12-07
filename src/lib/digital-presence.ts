@@ -101,6 +101,12 @@ export function googleMetrics(
   };
 }
 
+export function appendGoogleReviewInvitation(message: string, reviewUrl?: string | null): string {
+  const link = reviewUrl?.trim();
+  if (!link || !isGoogleReference(link) || message.includes(link)) return message;
+  return `${message.trimEnd()}\n\nSe quiser contar como foi sua experiência, avalie a gente no Google: ${link}`;
+}
+
 export function reviewInvitation(name: string, reviewUrl: string): string {
   return `Obrigado por escolher ${name}. Se desejar, compartilhe sua experiência sincera no Google: ${reviewUrl}\nSua opinião é bem-vinda, independentemente da nota. Não oferecemos benefícios em troca de avaliações.`;
 }
