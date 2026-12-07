@@ -24,6 +24,7 @@ import { RequireRole } from "@/components/require-role";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { ADMINS } from "@/lib/rbac";
 import { ServicosTab } from "@/components/configuracoes/servicos-tab";
+import { GoogleReviewLink } from "@/components/configuracoes/google-review-link";
 import { AssinaturaTab } from "@/components/configuracoes/assinatura-tab";
 import { googleMapsDirectionsUrl } from "@/lib/business-location";
 import { applyCepLookup, EMPTY_BUSINESS_ADDRESS, formatBusinessAddress, formatCep, parseBusinessAddress, validAddress, type BusinessAddress, type CepLookup } from "@/lib/business-address";
@@ -48,7 +49,7 @@ function Page() {
           <TabsTrigger value="msg">Mensagens</TabsTrigger>
           <TabsTrigger value="assinatura">Assinatura</TabsTrigger>
         </TabsList>
-        <TabsContent value="empresa"><EmpresaTab /></TabsContent>
+        <TabsContent value="empresa" className="space-y-4"><EmpresaTab /><GoogleReviewLink /></TabsContent>
         <TabsContent value="servicos"><ServicosTab /></TabsContent>
         <TabsContent value="booking-visual"><BookingVisualTab /></TabsContent>
         <TabsContent value="upsell"><UpsellTab /></TabsContent>

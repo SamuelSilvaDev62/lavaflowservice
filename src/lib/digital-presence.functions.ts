@@ -17,6 +17,24 @@ const reference = z
   .refine(isGoogleReference, "Informe um link HTTPS do Google válido.");
 const step = z.enum(["created", "verified", "photos", "booking"]);
 
+// Lightweight read for Empresa; never loads checklists, customer records or Google metrics.
+export const getCompanyReviewLink = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { resolveOwnerScope, assertFeature } = await import("@/lib/entitlements.server");
+    const { ownerId, role } = await resolveOwnerScope(context.supabase, context.userId);
+    if (!["owner", "admin", "gerente"].includes(role))
+      throw new Error("Sem permissão para consultar o link de avaliações.");
+    await assertFeature(ownerId, "oportunidades");
+    const { data, error } = await context.supabase
+      .from("digital_presence")
+      .select("review_url")
+      .eq("owner_id", ownerId)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível consultar o link de avaliações.");
+    return { reviewUrl: data?.review_url ?? "" };
+  });
+
 export const getDigitalPresence = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
