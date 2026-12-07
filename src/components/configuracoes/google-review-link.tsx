@@ -7,8 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFeature } from "@/hooks/use-entitlement";
-import { getCompanyReviewLink, saveDigitalPresence } from "@/lib/digital-presence.functions";
-import { isGoogleReference } from "@/lib/digital-presence";
+import { getCompanyReviewLink, saveCompanyReviewLink } from "@/lib/google-review-settings.functions";
+import { isGoogleReference } from "@/lib/google-reviews";
 import { getEmpresa } from "@/lib/lavaflow.functions";
 
 export function GoogleReviewLink() {
@@ -20,7 +20,7 @@ export function GoogleReviewLink() {
 
 function ReviewLinkForm({ ownerId }: { ownerId: string }) {
   const load = useServerFn(getCompanyReviewLink);
-  const save = useServerFn(saveDigitalPresence);
+  const save = useServerFn(saveCompanyReviewLink);
   const qc = useQueryClient();
   const key = ["company-google-review-link", ownerId];
   const query = useQuery({ queryKey: key, queryFn: () => load() });
@@ -34,7 +34,6 @@ function ReviewLinkForm({ ownerId }: { ownerId: string }) {
     onSuccess: (_result, reviewUrl) => {
       qc.setQueryData(key, { reviewUrl });
       setDraft(null);
-      void qc.invalidateQueries({ queryKey: ["digital-presence"] });
       toast.success(reviewUrl ? "Link de avaliações salvo." : "Link de avaliações removido.");
     },
     onError: () => toast.error("Não foi possível salvar o link de avaliações."),

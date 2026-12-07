@@ -11,7 +11,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, Dr
 import { getFila, updateOrdemStatus, logWhatsappEnvio, getWhatsappLogs, getDadosMensagemPronto, type OsStatus } from "@/lib/lavaflow.functions";
 import { brl, dateTimeBr } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
-import { appendGoogleReviewInvitation } from "@/lib/digital-presence";
+import { appendGoogleReviewInvitation } from "@/lib/google-reviews";
 import { buildReadyVehicleMessage, getFidelidadeTemplates } from "@/lib/fidelidade-messages";
 import { canAdvanceWorkOrder } from "@/lib/os-transitions";
 import { DndContext, useDraggable, useDroppable, type DragEndEvent, PointerSensor, useSensor, useSensors, TouchSensor } from "@dnd-kit/core";

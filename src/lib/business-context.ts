@@ -22,7 +22,7 @@ export type BusinessContext = {
   observacoes_regionais?: string | null;
   referencias_locais?: string | null;
   concorrentes?: string | null;
-  // Presença Digital (apenas referências cadastradas — sem leitura automática)
+  // Referências online (apenas dados cadastrados, sem leitura automática)
   google_business_url?: string | null;
   instagram_url?: string | null;
   facebook_url?: string | null;
@@ -87,7 +87,7 @@ export const BUSINESS_CONTEXT_GROUPS: Array<{
   },
   {
     id: "digital",
-    titulo: "Presença Digital",
+    titulo: "Referências online",
     porque: "Registra suas referências online. Servem de contexto — não há leitura automática.",
   },
   {
@@ -245,7 +245,7 @@ export function businessContextFacts(
 }
 
 // ---------------------------------------------------------------------------
-// Fontes de conhecimento (estado exibido na aba Presença Digital).
+// Fontes de conhecimento exibidas no contexto do negócio.
 // ---------------------------------------------------------------------------
 
 export type KnowledgeSourceState = "ativo" | "referencia" | "nao_informado";

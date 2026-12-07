@@ -29,7 +29,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { bookingChannel } from "@/lib/digital-presence";
 
 export const Route = createFileRoute("/agendar/$slug")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -126,7 +125,7 @@ function Page() {
       enviar({
         data: {
           slug,
-          origem: bookingChannel(utm_source),
+          origem: utm_source === "google" ? "google" : "publico",
           nome,
           telefone,
           veiculo: veiculo || undefined,
