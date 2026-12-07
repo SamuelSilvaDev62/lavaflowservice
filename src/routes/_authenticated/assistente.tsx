@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useChat } from "@ai-sdk/react";
@@ -49,7 +49,9 @@ const SUGESTOES = [
 
 function AssistentePage() {
   const fn = useServerFn(getConsultorContexto);
-  const { data } = useQuery({ queryKey: ["consultor-contexto"], queryFn: () => fn(), retry: 0 });
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["consultor-contexto"], queryFn: () => fn(), retry: 0 });
+  const ready = data?.state === "ready" && !isError;
+  const consentRequired = data?.state === "consent_required";
   const ctx = data?.contexto;
 
   const transport = useMemo(
@@ -73,7 +75,7 @@ function AssistentePage() {
 
   const enviar = (valor: string) => {
     const t = valor.trim();
-    if (!t || carregando) return;
+    if (!t || carregando || !ready) return;
     setTexto("");
     void sendMessage({ text: t });
   };
@@ -88,6 +90,29 @@ function AssistentePage() {
           Diagnóstico do seu negócio com dados reais e próximos passos práticos.
         </p>
       </header>
+
+      {!ready && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <p role="status" className="text-sm">
+              {isPending
+                ? "Verificando se o Consultor está disponível…"
+                : consentRequired
+                  ? "O Consultor está desativado nesta empresa. Um dono ou administrador pode habilitá-lo em Conhecimento do Negócio."
+                  : data?.state === "gateway_unconfigured"
+                    ? "O serviço de IA não está configurado neste ambiente. A equipe do LavaFlow precisa concluir a configuração."
+                    : data?.state === "context_unavailable"
+                      ? "Não foi possível carregar os dados do negócio. O Consultor não responde sem essa base."
+                      : "Não foi possível confirmar o acesso ao Consultor agora."}
+            </p>
+            {!isPending && (consentRequired && data?.canConfigure ? (
+              <Button asChild variant="outline" size="sm"><Link to="/contexto-negocio">Conhecimento do Negócio</Link></Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>Verificar novamente</Button>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {ctx && (
         <div className="grid gap-3 sm:grid-cols-3">
@@ -119,7 +144,7 @@ function AssistentePage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {messages.length === 0 && (
+          {ready && messages.length === 0 && (
             <div className="flex flex-wrap gap-2">
               {SUGESTOES.map((s) => (
                 <Button key={s} variant="outline" size="sm" className="whitespace-normal text-left" onClick={() => enviar(s)}>
@@ -164,7 +189,7 @@ function AssistentePage() {
                   Consultor IA temporariamente indisponível. Nenhuma resposta genérica é exibida —
                   tente novamente em instantes.
                 </p>
-                <Button variant="outline" size="sm" onClick={() => regenerate()} disabled={carregando}>
+                <Button variant="outline" size="sm" onClick={() => regenerate()} disabled={carregando || !ready}>
                   Tentar novamente
                 </Button>
               </div>
@@ -182,9 +207,9 @@ function AssistentePage() {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Pergunte algo sobre o seu negócio…"
-              disabled={carregando}
+              disabled={carregando || !ready}
             />
-            <Button type="submit" disabled={carregando || !texto.trim()}>
+            <Button type="submit" disabled={carregando || !ready || !texto.trim()}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
