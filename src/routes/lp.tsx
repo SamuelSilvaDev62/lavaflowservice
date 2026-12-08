@@ -8,7 +8,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import {
   Car, TrendingUp, Sparkles, MessageCircle, Award, Repeat, Users,
   Check, X, ArrowRight, BarChart3, Trophy, Clock, DollarSign,
-  Instagram, Phone, ChevronRight, Smartphone,
+  Instagram, ChevronRight, Smartphone,
 } from "lucide-react";
 import dashboardAsset from "@/assets/landing/app-dashboard.webp.asset.json";
 import kanbanAsset from "@/assets/landing/app-kanban.webp.asset.json";
@@ -542,7 +542,7 @@ function FinalCta() {
               <Link to="/auth">Criar conta grátis <ArrowRight className="h-4 w-4 ml-1" /></Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10">
-              <a href="https://wa.me/" target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Falar no WhatsApp</a>
+              <a href="https://www.instagram.com/lavaflowservice/" target="_blank" rel="noreferrer"><Instagram className="h-4 w-4 mr-1" />Instagram do LavaFlow</a>
             </Button>
           </div>
         </div>
@@ -581,8 +581,7 @@ function Footer() {
         <div>
           <p className="font-display font-semibold mb-3 text-sm">Redes</p>
           <div className="flex gap-2">
-            <a href="https://wa.me/" target="_blank" rel="noreferrer" className="h-9 w-9 rounded-lg border grid place-content-center hover:bg-muted transition"><Phone className="h-4 w-4" /></a>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" className="h-9 w-9 rounded-lg border grid place-content-center hover:bg-muted transition"><Instagram className="h-4 w-4" /></a>
+            <a href="https://www.instagram.com/lavaflowservice/" aria-label="Instagram do LavaFlow" target="_blank" rel="noreferrer" className="h-9 w-9 rounded-lg border grid place-content-center hover:bg-muted transition"><Instagram className="h-4 w-4" /></a>
           </div>
         </div>
       </div>
