@@ -12,6 +12,8 @@ interface ImageUploadFieldProps {
   value?: string | null;
   onChange: (publicUrl: string | null, path: string | null) => void;
   prefix?: string;
+  /** Drafts and duplicates can still refer to the current image. */
+  preservePreviousFile?: boolean;
   label?: string;
   hint?: string;
   className?: string;
@@ -30,6 +32,7 @@ export function ImageUploadField({
   value,
   onChange,
   prefix,
+  preservePreviousFile = false,
   label,
   hint,
   className,
@@ -46,7 +49,7 @@ export function ImageUploadField({
     }
     setLoading(true);
     try {
-      const replacePath = value ? urlToPath(bucket, value) ?? undefined : undefined;
+      const replacePath = value && !preservePreviousFile ? urlToPath(bucket, value) ?? undefined : undefined;
       const { path, publicUrl } = await uploadTenantFile({
         bucket,
         file,
@@ -67,7 +70,7 @@ export function ImageUploadField({
     if (!value) return;
     const path = urlToPath(bucket, value);
     onChange(null, null);
-    if (path) {
+    if (path && !preservePreviousFile) {
       try {
         await supabase.storage.from(bucket).remove([path]);
       } catch {

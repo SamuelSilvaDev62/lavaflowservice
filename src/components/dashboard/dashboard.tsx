@@ -12,6 +12,7 @@ import { DashboardKpiCard } from "@/components/dashboard/dashboard-kpi-card";
 import { TodayAgendaCard } from "@/components/dashboard/today-agenda-card";
 import { OperationStatusCard, type OperationCounts } from "@/components/dashboard/operation-status-card";
 import { brl } from "@/lib/format";
+import { SetupChecklist } from "@/components/setup-checklist";
 
 function readableDate(value?: string) {
   if (!value) return "Hoje";
@@ -101,6 +102,8 @@ export function Dashboard() {
           </div>
         </div>
       </header>
+
+      <SetupChecklist />
 
       <section aria-label="Indicadores do dia" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <DashboardKpiCard icon={CalendarDays} to="/agendamentos" actionLabel="Abrir agenda" label="Agendamentos" value={String(totalAgenda)} hint="Confirmados e programados para hoje" />

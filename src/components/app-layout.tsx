@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { WelcomeModal } from "@/components/welcome-modal";
 import { GuidedTour } from "@/components/guided-tour";
 import { OperationalAlerts } from "@/components/operational-alerts";
+import { FeedbackButton, SatisfactionSurvey, TrialEndingBanner } from "@/components/pilot-widgets";
 import { useRole } from "@/hooks/use-role";
 import { ADMINS, GESTAO, OPERACIONAL, type AppRole, ROLE_LABELS } from "@/lib/rbac";
 import { useEntitlement } from "@/hooks/use-entitlement";
@@ -228,7 +229,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
             {sidebarHidden ? "Mostrar menu" : "Ocultar menu"}
           </button>
         </div>
-        <div className="mx-auto max-w-7xl animate-in fade-in px-4 py-6 duration-300 lg:px-10 lg:py-7">{children}</div>
+        <div className="mx-auto max-w-7xl animate-in fade-in px-4 py-6 duration-300 lg:px-10 lg:py-7">
+          <TrialEndingBanner />
+          {pathname === "/dashboard" && <SatisfactionSurvey />}
+          {children}
+          <div className="mt-8 flex justify-center"><FeedbackButton /></div>
+        </div>
       </main>
 
       {(() => {

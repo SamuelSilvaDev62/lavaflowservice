@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { formatElapsedTime } from "@/lib/elapsed-time";
 import { PageHeader } from "@/components/app-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ import { toast } from "sonner";
 
 const filaSearchSchema = z.object({
   etapa: z.enum(["aguardando", "em_lavagem", "finalizacao", "pronto"]).optional(),
+  os: z.string().uuid().optional(),
 });
 
 export const Route = createFileRoute("/_authenticated/fila")({
@@ -31,7 +33,7 @@ const columns: Array<{ key: OsStatus; label: string; short: string; color: strin
   { key: "em_lavagem", label: "Em lavagem", short: "Lavando", color: "bg-primary/10", emoji: "🧼" },
   { key: "finalizacao", label: "Finalização", short: "Final", color: "bg-warning/10", emoji: "✨" },
   { key: "pronto", label: "Pronto", short: "Pronto", color: "bg-success/10", emoji: "✅" },
-  { key: "entregue", label: "Entregue", short: "Entregue", color: "bg-accent", emoji: "🚗" },
+  { key: "entregue", label: "Entregues hoje", short: "Entregues", color: "bg-accent", emoji: "🚗" },
 ];
 
 async function disparaWhatsappPronto(
@@ -90,7 +92,7 @@ function nextStatus(s: OsStatus): OsStatus | null {
 }
 
 function FilaPage() {
-  const { etapa: etapaFoco } = Route.useSearch();
+  const { etapa: etapaFoco, os: osFoco } = Route.useSearch();
   const navigate = Route.useNavigate();
   const getFn = useServerFn(getFila);
   const updFn = useServerFn(updateOrdemStatus);
@@ -103,6 +105,16 @@ function FilaPage() {
 
   const [activeMobile, setActiveMobile] = useState<OsStatus>("aguardando");
   const [selected, setSelected] = useState<any | null>(null);
+  const [mobilePage, setMobilePage] = useState(1);
+  // Abre a OS criada/reutilizada ao iniciar um atendimento pela Agenda.
+  useEffect(() => {
+    if (!osFoco || !data?.ordens) return;
+    const alvo = data.ordens.find((o: any) => o.id === osFoco);
+    if (alvo) { setSelected(alvo); setActiveMobile(alvo.status as OsStatus); }
+    navigate({ search: (prev) => ({ ...prev, os: undefined }), replace: true });
+  }, [osFoco, data?.ordens]);
+  const [, setClock] = useState(0);
+  useEffect(() => { const timer = window.setInterval(() => setClock(c => c + 1), 60_000); return () => window.clearInterval(timer); }, []);
 
   const mut = useMutation({
     mutationFn: (v: { id: string; status: OsStatus }) => updFn({ data: v }),
@@ -149,6 +161,9 @@ function FilaPage() {
 
   const etapaVisivel = etapaFoco ?? activeMobile;
   const itemsMobile = ordensList.filter(o => o.status === etapaVisivel);
+  const mobilePages = Math.max(1, Math.ceil(itemsMobile.length / 10));
+  const currentMobilePage = Math.min(mobilePage, mobilePages);
+  useEffect(() => { setMobilePage(1); }, [etapaVisivel]);
   const colunaFoco = columns.find(c => c.key === etapaFoco);
   const itensFiltrados = etapaFoco ? ordensList.filter(o => o.status === etapaFoco) : [];
 
@@ -191,8 +206,11 @@ function FilaPage() {
           <Card className="border-dashed">
             <CardContent className="p-6 text-center">
               <p className="font-display font-semibold">Fila vazia 🧼</p>
-              <p className="text-sm text-muted-foreground mt-1">Nenhum carro em atendimento agora.</p>
-              <Button asChild size="sm" className="mt-3"><Link to="/ordens">Criar nova OS</Link></Button>
+              <p className="text-sm text-muted-foreground mt-1">Nenhum carro em atendimento agora. Inicie um atendimento pela Agenda ou crie uma OS avulsa.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Button asChild size="sm" className="min-h-11"><Link to="/agendamentos">Ver agenda</Link></Button>
+                <Button asChild size="sm" variant="outline" className="min-h-11"><Link to="/ordens">Criar nova OS</Link></Button>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -208,7 +226,7 @@ function FilaPage() {
               return (
                 <button key={c.key} onClick={() => { setActiveMobile(c.key); if (etapaFoco) navigate({ search: {} }); }}
                   className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl border px-1 py-1.5 text-[10px] font-medium transition ${active ? "bg-primary text-primary-foreground border-primary shadow-sm" : "bg-card border-border text-foreground/70"}`}>
-                  <span className="w-full truncate text-center leading-tight">{c.emoji} {c.short}</span>
+                  <span aria-hidden>{c.emoji}</span><span className="w-full text-center leading-tight break-words">{c.short}</span>
                   <span className={`inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] ${active ? "bg-primary-foreground/20" : "bg-muted"}`}>{n}</span>
                 </button>
               );
@@ -219,7 +237,7 @@ function FilaPage() {
           {itemsMobile.length === 0 && totalFila > 0 && (
             <p className="text-center text-sm text-muted-foreground py-12">Nenhuma OS nesta etapa.</p>
           )}
-          {itemsMobile.map(o => (
+          {itemsMobile.slice((currentMobilePage - 1) * 10, currentMobilePage * 10).map(o => (
             <button key={o.id} onClick={() => setSelected(o)}
               className="w-full text-left bg-card border rounded-xl p-3 shadow-sm active:scale-[0.99] transition">
               <div className="flex items-start justify-between gap-2">
@@ -230,11 +248,16 @@ function FilaPage() {
                 <span className="shrink-0 text-xs font-mono bg-muted px-2 py-0.5 rounded">{o.veiculos?.placa ?? "—"}</span>
               </div>
               <div className="flex items-center justify-between mt-2 text-[11px] text-muted-foreground">
-                <span>⏱ {tempoNaEtapa(o)}</span>
+                <span>{rotuloTempo(o)}: {tempoNaEtapa(o)}</span>
                 <ChevronRight className="h-4 w-4" />
               </div>
             </button>
           ))}
+          {mobilePages > 1 && <div className="flex items-center justify-between gap-2 py-2 text-xs">
+            <Button size="sm" variant="outline" disabled={currentMobilePage === 1} onClick={() => setMobilePage(currentMobilePage - 1)}>Anterior</Button>
+            <span>Página {currentMobilePage} de {mobilePages}</span>
+            <Button size="sm" variant="outline" disabled={currentMobilePage === mobilePages} onClick={() => setMobilePage(currentMobilePage + 1)}>Próxima</Button>
+          </div>}
         </div>
       </div>
 
@@ -304,11 +327,17 @@ function FilaPage() {
                 <p><span className="text-muted-foreground">Serviço:</span> {selected.servicos?.nome ?? "—"}</p>
                 <p><span className="text-muted-foreground">Valor:</span> <span className="font-semibold">{brl(selected.valor)}</span></p>
                 <p><span className="text-muted-foreground">Entrada:</span> {dateTimeBr(selected.created_at)}</p>
-                <p><span className="text-muted-foreground">Tempo na etapa:</span> {tempoNaEtapa(selected)}</p>
+                <p><span className="text-muted-foreground">{rotuloTempo(selected)}:</span> {tempoNaEtapa(selected)}</p>
                 {selected.funcionarios?.nome && <p><span className="text-muted-foreground">Atendente:</span> {selected.funcionarios.nome}</p>}
               </div>
 
               <div className="p-4 pt-3 space-y-2">
+                {nextStatus(selected.status) && (
+                  <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs" data-testid="proxima-acao">
+                    <span className="font-semibold text-primary">Próxima ação:</span>{" "}
+                    {selected.status === "pronto" ? "entregar o veículo ao cliente." : `avançar para ${columns.find(c => c.key === nextStatus(selected.status))?.label}.`}
+                  </p>
+                )}
                 {nextStatus(selected.status) && (
                   <Button className="w-full h-12" onClick={() => mut.mutate({ id: selected.id, status: nextStatus(selected.status)! })}>
                     <Check className="h-4 w-4 mr-2" />
@@ -357,6 +386,9 @@ function FilaPage() {
 
 function Column({ col, items, onAdvance, onReenviar }: { col: { key: OsStatus; label: string; color: string }; items: any[]; onAdvance: (id: string, s: OsStatus) => void; onReenviar: (o: any) => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.key });
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(items.length / 10));
+  const currentPage = Math.min(page, pages);
   return (
     <div ref={setNodeRef} className={`rounded-xl border ${isOver ? "border-primary bg-primary/5" : "border-border"} ${col.color} p-3 min-h-[400px]`}>
       <div className="flex items-center justify-between mb-3">
@@ -364,8 +396,9 @@ function Column({ col, items, onAdvance, onReenviar }: { col: { key: OsStatus; l
         <Badge variant="secondary">{items.length}</Badge>
       </div>
       <div className="space-y-2">
-        {items.map((o) => <OrdemCard key={o.id} ordem={o} status={col.key} onAdvance={onAdvance} onReenviar={onReenviar} />)}
-        {items.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">Vazio</p>}
+        {items.slice((currentPage - 1) * 10, currentPage * 10).map((o) => <OrdemCard key={o.id} ordem={o} status={col.key} onAdvance={onAdvance} onReenviar={onReenviar} />)}
+        {items.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">Nenhuma OS nesta etapa.</p>}
+        {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-1 text-xs"><Button size="sm" variant="outline" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>‹</Button><span>{currentPage}/{pages}</span><Button size="sm" variant="outline" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}>›</Button></div>}
       </div>
     </div>
   );
@@ -374,16 +407,19 @@ function Column({ col, items, onAdvance, onReenviar }: { col: { key: OsStatus; l
 
 
 
+function rotuloTempo(ordem: any): string {
+  if (ordem.status === "entregue") return "Entregue em";
+  if (ordem.status === "finalizacao") return "Desde início da lavagem";
+  if (ordem.status === "aguardando") return "Em espera";
+  if (ordem.status === "pronto") return "Aguardando retirada";
+  return "Em lavagem";
+}
 function tempoNaEtapa(ordem: any): string {
-  const ref = ordem.status === "em_lavagem" ? ordem.iniciado_em
+  if (ordem.status === "entregue") return dateTimeBr(ordem.entregue_em);
+  const ref = ordem.status === "em_lavagem" || ordem.status === "finalizacao" ? ordem.iniciado_em
     : ordem.status === "pronto" ? ordem.finalizado_em
-    : ordem.status === "entregue" ? ordem.entregue_em
     : ordem.created_at;
-  if (!ref) return "—";
-  const mins = Math.floor((Date.now() - new Date(ref).getTime()) / 60000);
-  if (mins < 60) return `${mins} min`;
-  const h = Math.floor(mins / 60); const m = mins % 60;
-  return m ? `${h}h ${m}min` : `${h}h`;
+  return formatElapsedTime(ref);
 }
 
 function OrdemCard({ ordem, status, onAdvance, onReenviar }: { ordem: any; status: OsStatus; onAdvance: (id: string, s: OsStatus) => void; onReenviar: (o: any) => void }) {
@@ -403,7 +439,7 @@ function OrdemCard({ ordem, status, onAdvance, onReenviar }: { ordem: any; statu
       <p className="text-xs text-muted-foreground">{ordem.servicos?.nome ?? "Serviço"} · {brl(ordem.valor)}</p>
       <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
         <span>Entrada: {dateTimeBr(ordem.created_at)}</span>
-        <span className="font-medium">⏱ {tempoNaEtapa(ordem)}</span>
+        <span className="font-medium">{rotuloTempo(ordem)}: {tempoNaEtapa(ordem)}</span>
       </div>
       {ordem.funcionarios?.nome && <p className="text-[10px] text-muted-foreground mt-0.5">👤 {ordem.funcionarios.nome}</p>}
 

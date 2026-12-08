@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { CustomerCombobox } from "@/components/customer-combobox";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useMemo, useRef } from "react";
 import { CustomerRegistrationForm } from "@/components/customer-registration-form";
-import { matchesCustomer, submissionGuard, type RegisteredCustomer } from "@/lib/customer-registration";
+import { submissionGuard, type RegisteredCustomer } from "@/lib/customer-registration";
 import { useRole } from "@/hooks/use-role";
 import { canAny, OPERACIONAL } from "@/lib/rbac";
 import { PageHeader } from "@/components/app-layout";
@@ -25,10 +26,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   listAgendamentos, createAgendamento, agendamentoStats, updateAgendamentoStatus,
-  iniciarAtendimento, listClientes, listServicos, getEmpresa, listFuncionarios, updateAgendamento,
+  iniciarAtendimento, listCustomerOptions, listServicos, getEmpresa, listFuncionarios, updateAgendamento,
   getColaboradoresDisponiveis, getClienteDetalhe, type AgendamentoStatus,
 } from "@/lib/lavaflow.functions";
 import { brl, dateBr } from "@/lib/format";
+import { sizeLabels, type VehicleSize } from "@/lib/service-showcase";
 import { waLink } from "@/lib/whatsapp";
 import { appendBusinessLocation } from "@/lib/business-location";
 import { toast } from "sonner";
@@ -113,7 +115,7 @@ function groupByDate(items: any[]) {
 }
 
 function estimatedValue(items: any[]) {
-  return items.reduce((sum, a) => sum + Number(a.servicos?.preco_padrao ?? 0) + Number(a.taxa_leva_traz ?? 0), 0);
+  return items.reduce((sum, a) => sum + Number(a.preco_reservado ?? a.servicos?.preco_padrao ?? 0) + Number(a.taxa_leva_traz ?? 0), 0);
 }
 
 function Page() {
@@ -286,7 +288,7 @@ function Page() {
           {loadingProximos ? (
             <div className="h-24 rounded-lg bg-muted animate-pulse" />
           ) : proximosAgendamentos.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Nenhum agendamento futuro encontrado.</p>
+            <div className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground"><p>Nenhum agendamento futuro encontrado.</p><Button size="sm" className="mt-3 min-h-11" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Nova reserva</Button></div>
           ) : (
             <div className="space-y-4">
               {groupByDate(proximosAgendamentos).map(([iso, items]) => (
@@ -319,7 +321,8 @@ function Page() {
                 <CardContent className="p-5 text-center">
                   <CalendarDays className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
                   <p className="font-medium">Nenhum agendamento neste dia</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Os proximos agendamentos continuam visiveis acima.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Os próximos agendamentos continuam visíveis acima.</p>
+                  <Button size="sm" variant="outline" className="mt-3 min-h-11" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Reservar neste dia</Button>
                 </CardContent>
               </Card>
             ) : (
@@ -459,6 +462,7 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
   const [open, setOpen] = useState(false);
   const upd = useServerFn(updateAgendamentoStatus);
   const ini = useServerFn(iniciarAtendimento);
+  const goTo = useNavigate();
   const qc = useQueryClient();
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["agendamentos"] });
@@ -473,7 +477,11 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
   });
   const start = useMutation({
     mutationFn: () => ini({ data: { id: a.id } }),
-    onSuccess: () => { invalidate(); toast.success("Atendimento iniciado - OS criada na fila"); setOpen(false); },
+    onSuccess: (r: any) => {
+      invalidate(); setOpen(false);
+      toast.success("Atendimento iniciado. Abrindo a OS na fila.");
+      void goTo({ to: "/fila", search: r?.ordem_id ? { os: r.ordem_id } : {} });
+    },
     onError: (e: any) => toast.error(e?.message ?? "Erro"),
   });
 
@@ -531,6 +539,8 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
         <div className="space-y-1 text-sm mb-4">
           <Row label="Serviço" value={a.servicos?.nome ?? "-"} />
           <Row label="Veículo" value={a.veiculos?.placa ?? "-"} />
+          {a.porte_veiculo && <Row label="Porte" value={sizeLabels[a.porte_veiculo as VehicleSize]} />}
+          {a.preco_reservado != null && <Row label="Preço reservado" value={brl(a.preco_reservado)} />}
           <Row label="Data" value={dateBr(a.data_agendada)} />
           <Row label="Colaborador" value={a.funcionarios?.nome ?? "Sem definir"} />
           {a.observacoes && <Row label="Observações" value={a.observacoes} />}
@@ -617,19 +627,18 @@ function colaboradorDisponibilidadeLabel(x: any) {
 }
 
 function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onClose: () => void; defaultDate: string; initialCustomerId: string }) {
-  const cli = useServerFn(listClientes);
+  const cli = useServerFn(listCustomerOptions);
   const detail = useServerFn(getClienteDetalhe);
   const { role } = useRole();
   const canCreate = canAny(role, OPERACIONAL);
   const [quickCreate, setQuickCreate] = useState(false);
-  const [customerSearch, setCustomerSearch] = useState("");
   const [createdCustomer, setCreatedCustomer] = useState<RegisteredCustomer | null>(null);
   const guard = useRef(submissionGuard());
   const sv = useServerFn(listServicos);
   const dispFn = useServerFn(getColaboradoresDisponiveis);
   const create = useServerFn(createAgendamento);
   const qc = useQueryClient();
-  const { data: clientes, isLoading: loadingCustomers, isError: customersError, refetch: retryCustomers } = useQuery({ queryKey: ["clientes"], queryFn: () => cli() });
+
   const { data: initialCustomer, isError: initialCustomerError } = useQuery({
     queryKey: ["cliente", initialCustomerId], queryFn: () => detail({ data: { id: initialCustomerId } }), enabled: !!initialCustomerId,
   });
@@ -670,19 +679,17 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
 
   const colaboradores = disponiveis?.colaboradores ?? [];
   const semColaboradorDisponivel = colaboradores.length > 0 && colaboradores.every((x: any) => !x.disponivel);
-  const customerOptions: RegisteredCustomer[] = [...(clientes?.clientes ?? [])];
+  const customerOptions: RegisteredCustomer[] = [];
   for (const customer of [createdCustomer, initialCustomer?.cliente]) {
     if (customer && !customerOptions.some(c => c.id === customer.id)) customerOptions.push(customer);
   }
   const selectedCustomer = customerOptions.find(c => c.id === f.cliente_id);
-  const visibleCustomers = customerOptions.filter(c => c.id === f.cliente_id || matchesCustomer(c, customerSearch));
 
   if (quickCreate) return <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-5">
     <h3 className="mb-4 font-display font-semibold">Cadastrar cliente</h3>
     <CustomerRegistrationForm onCancel={() => setQuickCreate(false)} onSaved={(customer) => {
       setCreatedCustomer(customer);
       setF(prev => ({ ...prev, cliente_id: customer.id }));
-      setCustomerSearch("");
       setQuickCreate(false);
     }} />
   </div>;
@@ -692,13 +699,7 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-1 sm:px-5">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2"><Label>Cliente</Label><Button type="button" variant="ghost" className="min-h-11" disabled={!canCreate || mut.isPending} onClick={() => setQuickCreate(true)}><Plus className="mr-1 h-4 w-4" /> Novo cliente</Button></div>
-        <Input aria-label="Pesquisar cliente por nome ou telefone" placeholder="Pesquisar nome ou telefone" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} className="min-h-11" />
-        <Select value={f.cliente_id} onValueChange={(v) => setF({ ...f, cliente_id: v })}>
-          <SelectTrigger aria-label="Selecionar cliente" className="min-h-11"><SelectValue placeholder={loadingCustomers ? "Carregando clientes..." : "Selecione o cliente"}>{selectedCustomer?.nome}</SelectValue></SelectTrigger>
-          <SelectContent>{visibleCustomers.map(c => <SelectItem key={c.id} value={c.id} className="min-h-11">{c.nome}{c.telefone ? ` · ${c.telefone}` : ""}</SelectItem>)}</SelectContent>
-        </Select>
-        {!loadingCustomers && !customersError && !visibleCustomers.length && <p className="text-sm text-muted-foreground">Nenhum cliente encontrado.</p>}
-        {customersError && <Button type="button" variant="outline" onClick={() => retryCustomers()}>Tentar carregar clientes novamente</Button>}
+        <CustomerCombobox customers={customerOptions} onSearch={(query) => cli({ data: { query } })} value={f.cliente_id} onValueChange={v => setF(prev => ({ ...prev, cliente_id: v }))} disabled={!canCreate || mut.isPending} />
         {(initialCustomerError || (initialCustomer && !initialCustomer.cliente)) && <p role="alert" className="text-sm text-destructive">Não foi possível selecionar o cliente. Pesquise um cadastro da sua empresa.</p>}
       </div>
       <div className="space-y-2"><Label>Serviço</Label>
