@@ -33,11 +33,11 @@ test("aviso do teste aparece só nos últimos 2 dias", () => {
   expect(trialEndingNotice("2026-12-09T12:00:00Z", false, now)).toBeNull();
 });
 
-test("pesquisa após 7 dias e uma única vez", () => {
+test("pesquisa após 30 dias do cadastro ou da última resposta", () => {
   const now = Date.parse("2026-12-08T12:00:00Z");
-  expect(surveyDue("2026-12-01T12:00:00Z", false, now)).toBe(true);
-  expect(surveyDue("2026-12-02T12:00:00Z", false, now)).toBe(false);
-  expect(surveyDue("2026-11-01T12:00:00Z", true, now)).toBe(false);
+  expect(surveyDue("2026-11-08T12:00:00Z", now)).toBe(true);
+  expect(surveyDue("2026-11-08T12:00:01Z", now)).toBe(false);
+  expect(surveyDue(null, now)).toBe(false);
 });
 
 test("funil indica onde o estabelecimento travou", () => {
