@@ -89,7 +89,7 @@ function PlanosPage() {
   });
 
   const noGrowth = entitlement.tier === "growth";
-  const trialElegivel = !noGrowth && !entitlement.trialUsado && !!preview.data?.growthReady;
+  const trialElegivel = !noGrowth && !!preview.data?.trialElegivel;
 
   return (
     <div className="space-y-5">
