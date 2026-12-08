@@ -288,7 +288,7 @@ function Page() {
           {loadingProximos ? (
             <div className="h-24 rounded-lg bg-muted animate-pulse" />
           ) : proximosAgendamentos.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Nenhum agendamento futuro encontrado.</p>
+            <div className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground"><p>Nenhum agendamento futuro encontrado.</p><Button size="sm" className="mt-3 min-h-11" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Nova reserva</Button></div>
           ) : (
             <div className="space-y-4">
               {groupByDate(proximosAgendamentos).map(([iso, items]) => (
@@ -321,7 +321,8 @@ function Page() {
                 <CardContent className="p-5 text-center">
                   <CalendarDays className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
                   <p className="font-medium">Nenhum agendamento neste dia</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Os proximos agendamentos continuam visiveis acima.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Os próximos agendamentos continuam visíveis acima.</p>
+                  <Button size="sm" variant="outline" className="mt-3 min-h-11" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Reservar neste dia</Button>
                 </CardContent>
               </Card>
             ) : (
@@ -476,10 +477,10 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
   });
   const start = useMutation({
     mutationFn: () => ini({ data: { id: a.id } }),
-    onSuccess: () => {
+    onSuccess: (r: any) => {
       invalidate(); setOpen(false);
-      toast.success("Atendimento iniciado. A OS já está na fila.");
-      void goTo({ to: "/fila" });
+      toast.success("Atendimento iniciado. Abrindo a OS na fila.");
+      void goTo({ to: "/fila", search: r?.ordem_id ? { os: r.ordem_id } : {} });
     },
     onError: (e: any) => toast.error(e?.message ?? "Erro"),
   });

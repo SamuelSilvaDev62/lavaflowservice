@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 const filaSearchSchema = z.object({
   etapa: z.enum(["aguardando", "em_lavagem", "finalizacao", "pronto"]).optional(),
+  os: z.string().uuid().optional(),
 });
 
 export const Route = createFileRoute("/_authenticated/fila")({
@@ -91,7 +92,7 @@ function nextStatus(s: OsStatus): OsStatus | null {
 }
 
 function FilaPage() {
-  const { etapa: etapaFoco } = Route.useSearch();
+  const { etapa: etapaFoco, os: osFoco } = Route.useSearch();
   const navigate = Route.useNavigate();
   const getFn = useServerFn(getFila);
   const updFn = useServerFn(updateOrdemStatus);
@@ -105,6 +106,13 @@ function FilaPage() {
   const [activeMobile, setActiveMobile] = useState<OsStatus>("aguardando");
   const [selected, setSelected] = useState<any | null>(null);
   const [mobilePage, setMobilePage] = useState(1);
+  // Abre a OS criada/reutilizada ao iniciar um atendimento pela Agenda.
+  useEffect(() => {
+    if (!osFoco || !data?.ordens) return;
+    const alvo = data.ordens.find((o: any) => o.id === osFoco);
+    if (alvo) { setSelected(alvo); setActiveMobile(alvo.status as OsStatus); }
+    navigate({ search: (prev) => ({ ...prev, os: undefined }), replace: true });
+  }, [osFoco, data?.ordens]);
   const [, setClock] = useState(0);
   useEffect(() => { const timer = window.setInterval(() => setClock(c => c + 1), 60_000); return () => window.clearInterval(timer); }, []);
 
@@ -325,6 +333,12 @@ function FilaPage() {
 
               <div className="p-4 pt-3 space-y-2">
                 {nextStatus(selected.status) && (
+                  <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs" data-testid="proxima-acao">
+                    <span className="font-semibold text-primary">Próxima ação:</span>{" "}
+                    {selected.status === "pronto" ? "entregar o veículo ao cliente." : `avançar para ${columns.find(c => c.key === nextStatus(selected.status))?.label}.`}
+                  </p>
+                )}
+                {nextStatus(selected.status) && (
                   <Button className="w-full h-12" onClick={() => mut.mutate({ id: selected.id, status: nextStatus(selected.status)! })}>
                     <Check className="h-4 w-4 mr-2" />
                     Avançar para {columns.find(c => c.key === nextStatus(selected.status))?.label}
@@ -383,7 +397,7 @@ function Column({ col, items, onAdvance, onReenviar }: { col: { key: OsStatus; l
       </div>
       <div className="space-y-2">
         {items.slice((currentPage - 1) * 10, currentPage * 10).map((o) => <OrdemCard key={o.id} ordem={o} status={col.key} onAdvance={onAdvance} onReenviar={onReenviar} />)}
-        {items.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">Vazio</p>}
+        {items.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">Nenhuma OS nesta etapa.</p>}
         {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-1 text-xs"><Button size="sm" variant="outline" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>‹</Button><span>{currentPage}/{pages}</span><Button size="sm" variant="outline" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}>›</Button></div>}
       </div>
     </div>
