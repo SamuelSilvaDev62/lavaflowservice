@@ -40,7 +40,7 @@ function safeFilters(search: OrderFilters): OrderFilters {
   };
 }
 const ordersQuery = (filters: OrderFilters) => queryOptions({
-  queryKey: ["ordens", "paginated", filters], queryFn: () => listOrdensPage({ data: filters }), staleTime: 20_000,
+  queryKey: ["ordens", "paginated", filters], queryFn: () => listOrdensPage({ data: filters }), staleTime: 20_000, refetchInterval: 30_000,
 });
 export const Route = createFileRoute("/_authenticated/ordens")({
   validateSearch: zodValidator(searchSchema),

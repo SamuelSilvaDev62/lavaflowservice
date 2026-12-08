@@ -129,7 +129,7 @@ function Page() {
     mutationFn: (ordem_id: string) => iniciarFn({ data: { token, ordem_id } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["modo-equipe"] });
-      toast.success("Atendimento iniciado");
+      toast.success("Lavagem iniciada");
     },
     onError: (e: any) => toast.error(e?.message ?? "Falhou"),
   });
@@ -141,7 +141,7 @@ function Page() {
       setChecklistOrdem(null);
       setChecklist(emptyChecklist);
       setChecklistObs("");
-      toast.success("Checklist concluido e atendimento iniciado");
+      toast.success("Vistoria salva. A lavagem ainda não começou.");
     },
     onError: (e: any) => toast.error(e?.message ?? "Falhou"),
   });
@@ -153,7 +153,7 @@ function Page() {
       setChecklistOrdem(null);
       setChecklist(emptyChecklist);
       setChecklistObs("");
-      toast.success("Checklist pulado e atendimento iniciado");
+      toast.success("Vistoria pulada. A lavagem ainda não começou.");
     },
     onError: (e: any) => toast.error(e?.message ?? "Falhou"),
   });
@@ -184,19 +184,10 @@ function Page() {
   const fila = data?.fila ?? [];
   const exigirChecklist = data?.config?.exigirChecklistInicial !== false;
 
-  function iniciarFluxo(o: any) {
-    if (o.status === "em_lavagem") {
-      toast.info("Atendimento em andamento");
-      return;
-    }
-    if (o.status !== "aguardando") return;
-    if (o.checklist_inicial_status !== "concluido" && o.checklist_inicial_status !== "pulado") {
-      setChecklistOrdem(o);
-      setChecklist(emptyChecklist);
-      setChecklistObs("");
-      return;
-    }
-    iniciar.mutate(o.id);
+  function abrirVistoria(o: any) {
+    setChecklistOrdem(o);
+    setChecklist(emptyChecklist);
+    setChecklistObs("");
   }
 
   return (
@@ -265,14 +256,20 @@ function Page() {
                             )}
                           </div>
                           <div className="grid grid-cols-2 gap-2 sm:w-64">
-                            <Button
-                              className="h-12"
-                              disabled={iniciar.isPending || !funcionario?.perm_iniciar_atendimento}
-                              onClick={() => iniciarFluxo(o)}
-                            >
-                              {o.checklist_inicial_status === "pendente" ? <ClipboardCheck className="mr-1 h-4 w-4" /> : <Play className="mr-1 h-4 w-4" />}
-                              {o.status === "em_lavagem" ? "Continuar" : o.checklist_inicial_status === "pendente" ? "Checklist" : "Iniciar"}
-                            </Button>
+                            {o.status === "aguardando" && !["concluido", "pulado"].includes(o.checklist_inicial_status) && (
+                              <Button variant="outline" className="col-span-2 h-12"
+                                disabled={!funcionario?.perm_realizar_checklist && (exigirChecklist || !funcionario?.perm_iniciar_atendimento)}
+                                onClick={() => abrirVistoria(o)}>
+                                <ClipboardCheck className="mr-1 h-4 w-4" /> Vistoria de entrada
+                              </Button>
+                            )}
+                            {o.status === "aguardando" && (
+                              <Button className="col-span-2 h-12"
+                                disabled={iniciar.isPending || !funcionario?.perm_iniciar_atendimento || (exigirChecklist && o.checklist_inicial_status !== "concluido")}
+                                onClick={() => iniciar.mutate(o.id)}>
+                                <Play className="mr-1 h-4 w-4" /> Iniciar lavagem
+                              </Button>
+                            )}
                             <Button
                               variant="outline"
                               className="h-12"
@@ -281,16 +278,6 @@ function Page() {
                             >
                               Finalizar
                             </Button>
-                            {(o.upsell_oportunidades?.length ?? 0) > 0 && (
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                className="col-span-2 h-10"
-                                onClick={() => toast.success("Recepcao avisada sobre a oportunidade")}
-                              >
-                                Avisar recepcao
-                              </Button>
-                            )}
                           </div>
                         </div>
                       </CardContent>
@@ -322,7 +309,7 @@ function Page() {
 
       <Dialog open={!!checklistOrdem} onOpenChange={(v) => !v && setChecklistOrdem(null)}>
         <DialogContent className="max-w-lg rounded-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Checklist Inicial</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Vistoria de entrada</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="rounded-lg bg-muted p-3">
               <p className="font-semibold">{checklistOrdem?.clientes?.nome ?? "Cliente"}</p>
@@ -338,15 +325,16 @@ function Page() {
                 </label>
               ))}
             </div>
+            <p className="text-sm text-muted-foreground">Salvar a vistoria não inicia a lavagem.</p>
             <Textarea rows={3} value={checklistObs} onChange={(e) => setChecklistObs(e.target.value)} placeholder="Observacoes do checklist" />
             <div className="grid gap-2 sm:grid-cols-2">
-              {!exigirChecklist && (
+              {!exigirChecklist && funcionario?.perm_iniciar_atendimento && (
                 <Button variant="outline" className="h-12" onClick={() => pularChecklist.mutate()} disabled={pularChecklist.isPending || concluirChecklist.isPending}>
-                  Pular checklist
+                  Pular vistoria
                 </Button>
               )}
               <Button className="h-12 sm:col-start-2" onClick={() => concluirChecklist.mutate()} disabled={concluirChecklist.isPending || pularChecklist.isPending || !funcionario?.perm_realizar_checklist}>
-                Concluir checklist
+                Salvar vistoria
               </Button>
             </div>
           </div>

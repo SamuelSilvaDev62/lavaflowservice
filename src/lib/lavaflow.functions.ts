@@ -1089,18 +1089,15 @@ async function getExigeChecklistInicial(supabase: any, ownerId: string) {
   return data?.exigir_checklist_inicial !== false;
 }
 
-async function assertPodeIniciarLavagem(supabase: any, ownerId: string, ordemId: string) {
-  const obrigatorio = await getExigeChecklistInicial(supabase, ownerId);
-  if (!obrigatorio) return;
-  const { data: ordem } = await supabase
-    .from("ordens_servico")
-    .select("checklist_inicial_status")
-    .eq("id", ordemId)
-    .eq("owner_id", ownerId)
-    .maybeSingle();
-  if (ordem?.checklist_inicial_status !== "concluido") {
-    throw new Error("Conclua o checklist inicial antes de iniciar o atendimento.");
-  }
+async function iniciarLavagemDaOs(ownerId: string, ordemId: string, actor: { funcionarioId: string } | { userId: string }) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("iniciar_lavagem_os", {
+    p_owner: ownerId,
+    p_ordem: ordemId,
+    p_funcionario: "funcionarioId" in actor ? actor.funcionarioId : null,
+    p_usuario: "userId" in actor ? actor.userId : null,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export const getFila = createServerFn({ method: "GET" })
@@ -1133,6 +1130,10 @@ export const updateOrdemStatus = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { ownerId, role } = await getOwnerScope(supabase, userId);
     assertTenantRole(role, [...GESTAO_ROLES, "atendente"]);
+    if (data.status === "em_lavagem") {
+      await iniciarLavagemDaOs(ownerId, data.id, { userId });
+      return { ok: true };
+    }
     // Explicit, monotonic work-order lifecycle. The update uses compare-and-swap
     // to prevent two operators from both triggering side effects for one OS.
     const { data: current, error: readError } = await supabase
@@ -1148,10 +1149,6 @@ export const updateOrdemStatus = createServerFn({ method: "POST" })
       throw new Error("Não é permitido retroceder uma OS ou reabrir um atendimento entregue.");
     }
     const patch: any = { status: data.status };
-    if (data.status === "em_lavagem") {
-      await assertPodeIniciarLavagem(supabase, ownerId, data.id);
-      patch.iniciado_em = new Date().toISOString();
-    }
     if (data.status === "pronto") patch.finalizado_em = new Date().toISOString();
     if (data.status === "entregue") patch.entregue_em = new Date().toISOString();
     const { data: updated, error } = await supabase.from("ordens_servico")
@@ -2860,29 +2857,8 @@ export const getModoEquipe = createServerFn({ method: "POST" })
 export const equipeIniciarAtendimento = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ token: z.string().min(20), ordem_id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_iniciar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_iniciar_atendimento) throw new Error("Sem permissao para iniciar atendimento");
-    await assertPodeIniciarLavagem(supabaseAdmin, sessao.owner_id, data.ordem_id);
-
-    const now = new Date().toISOString();
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "em_lavagem",
-      iniciado_em: now,
-      funcionario_id: funcionario.id,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "iniciou_atendimento",
-      metadata: { iniciado_em: now },
-    } as any);
+    const { sessao } = await getEquipeSession(data.token);
+    await iniciarLavagemDaOs(sessao.owner_id, data.ordem_id, { funcionarioId: sessao.funcionario_id });
     return { ok: true };
   });
 
@@ -3017,56 +2993,60 @@ function estruturouChecklistInicial(itens: Record<string, boolean>) {
   }));
 }
 
-async function gerarUpsellsChecklistInicial(supabase: any, input: {
+async function prepararOportunidadesDaVistoria(supabase: any, input: {
   ownerId: string;
-  ordemId: string;
-  checklistId: string;
-  funcionarioId: string;
   itens: Record<string, boolean>;
 }) {
-  const { data: regrasDb } = await supabase
+  const { data: regrasDb, error: regrasError } = await supabase
     .from("upsell_regras")
     .select("id, item_chave, item_label, servico_sugerido, servico_id, termos, motivo, prioridade")
     .eq("owner_id", input.ownerId)
     .eq("ativo", true)
     .order("prioridade", { ascending: true });
+  if (regrasError) throw regrasError;
   const regras = (regrasDb?.length ? regrasDb : defaultUpsellRuleRows).filter((rule: any) => input.itens[rule.item_chave]);
   const marcados = regras.filter((rule: any) => rule.item_chave && rule.servico_sugerido);
   if (marcados.length === 0) return [];
 
-  const { data: servicos } = await supabase
+  const { data: servicos, error: servicosError } = await supabase
     .from("servicos")
     .select("id, nome, preco_padrao")
     .eq("owner_id", input.ownerId)
     .eq("ativo", true);
 
-  const rows = marcados.map((rule: any) => {
+  if (servicosError) throw servicosError;
+  return marcados.map((rule: any) => {
     const match = (servicos ?? []).find((s: any) => {
       if (rule.servico_id && s.id === rule.servico_id) return true;
       const nome = normalizeText(s.nome ?? "");
       return (rule.termos ?? []).some((termo: string) => nome.includes(normalizeText(termo)));
     });
     return {
-      owner_id: input.ownerId,
-      ordem_id: input.ordemId,
-      checklist_id: input.checklistId,
-      funcionario_id: input.funcionarioId,
       servico_id: match?.id ?? null,
       origem_item_chave: rule.item_chave,
       origem_item_label: rule.item_label ?? checklistLabels[rule.item_chave] ?? rule.item_chave,
       servico_sugerido: match?.nome ?? rule.servico_sugerido,
       motivo: rule.motivo,
       valor_estimado: match?.preco_padrao ?? null,
-      status: "sugerida",
     };
   });
+}
 
-  const { data, error } = await supabase
-    .from("os_upsell_oportunidades")
-    .insert(rows as any)
-    .select("*");
-  if (error) throw error;
-  return data ?? [];
+async function registrarVistoriaDaOs(supabase: typeof import("@/integrations/supabase/client.server").supabaseAdmin, input: {
+  ownerId: string; ordemId: string; funcionarioId: string; status: "concluido" | "pulado";
+  itens: Record<string, boolean>; observacoes?: string;
+}) {
+  const oportunidades = input.status === "concluido" ? await prepararOportunidadesDaVistoria(supabase, input) : [];
+  const { error } = await supabase.rpc("registrar_vistoria_entrada", {
+    p_owner: input.ownerId,
+    p_ordem: input.ordemId,
+    p_funcionario: input.funcionarioId,
+    p_status: input.status,
+    p_itens: estruturouChecklistInicial(input.itens),
+    p_observacoes: input.observacoes ?? null,
+    p_oportunidades: oportunidades,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export const equipeConcluirChecklistInicial = createServerFn({ method: "POST" })
@@ -3078,50 +3058,11 @@ export const equipeConcluirChecklistInicial = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_realizar_checklist, perm_iniciar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_realizar_checklist) throw new Error("Sem permissao para realizar checklist");
-    if (!funcionario?.perm_iniciar_atendimento) throw new Error("Sem permissao para iniciar atendimento");
-
-    const now = new Date().toISOString();
-    const itensEstruturados = estruturouChecklistInicial(data.itens);
-    const { data: checklistRow, error: insertError } = await supabaseAdmin.from("os_checklists").insert({
-      owner_id: sessao.owner_id,
-      ordem_id: data.ordem_id,
-      funcionario_id: funcionario.id,
-      tipo: "inicial",
-      status: "concluido",
-      itens: itensEstruturados,
-      observacoes: data.observacoes ?? null,
-    } as any).select("id").single();
-    if (insertError) throw insertError;
-    const oportunidades = await gerarUpsellsChecklistInicial(supabaseAdmin, {
-      ownerId: sessao.owner_id,
-      ordemId: data.ordem_id,
-      checklistId: checklistRow.id,
-      funcionarioId: funcionario.id,
-      itens: data.itens,
+    await registrarVistoriaDaOs(supabaseAdmin, {
+      ownerId: sessao.owner_id, ordemId: data.ordem_id, funcionarioId: sessao.funcionario_id,
+      status: "concluido", itens: data.itens, observacoes: data.observacoes,
     });
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "em_lavagem",
-      iniciado_em: now,
-      funcionario_id: funcionario.id,
-      checklist_inicial_status: "concluido",
-      checklist_inicial_funcionario_id: funcionario.id,
-      checklist_inicial_em: now,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "concluiu_checklist_inicial",
-      metadata: { itens: itensEstruturados, observacoes: data.observacoes ?? null, oportunidades: oportunidades.length },
-    } as any);
-    return { ok: true, oportunidades };
+    return { ok: true };
   });
 
 export const equipePularChecklistInicial = createServerFn({ method: "POST" })
@@ -3132,42 +3073,10 @@ export const equipePularChecklistInicial = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const exigir = await getExigeChecklistInicial(supabaseAdmin, sessao.owner_id);
-    if (exigir) throw new Error("Conclua o checklist inicial antes de iniciar o atendimento.");
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_iniciar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_iniciar_atendimento) throw new Error("Sem permissao para iniciar atendimento");
-
-    const now = new Date().toISOString();
-    const { error: insertError } = await supabaseAdmin.from("os_checklists").insert({
-      owner_id: sessao.owner_id,
-      ordem_id: data.ordem_id,
-      funcionario_id: funcionario.id,
-      tipo: "inicial",
-      status: "pulado",
-      itens: estruturouChecklistInicial({}),
-      observacoes: data.observacoes ?? null,
-    } as any);
-    if (insertError) throw insertError;
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "em_lavagem",
-      iniciado_em: now,
-      funcionario_id: funcionario.id,
-      checklist_inicial_status: "pulado",
-      checklist_inicial_funcionario_id: funcionario.id,
-      checklist_inicial_em: now,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "pulou_checklist_inicial",
-      metadata: { observacoes: data.observacoes ?? null },
-    } as any);
+    await registrarVistoriaDaOs(supabaseAdmin, {
+      ownerId: sessao.owner_id, ordemId: data.ordem_id, funcionarioId: sessao.funcionario_id,
+      status: "pulado", itens: {}, observacoes: data.observacoes,
+    });
     return { ok: true };
   });
 

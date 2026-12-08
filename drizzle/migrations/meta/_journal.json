@@ -57,6 +57,13 @@
       "when": 1796554119619,
       "tag": "0007_vitrine_servicos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796582300000,
+      "tag": "0009_separar_vistoria_e_lavagem",
+      "breakpoints": true
     }
   ]
 }

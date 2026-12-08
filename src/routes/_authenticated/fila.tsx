@@ -98,7 +98,7 @@ function FilaPage() {
   const logsFn = useServerFn(getWhatsappLogs);
   const dadosFn = useServerFn(getDadosMensagemPronto);
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["fila"], queryFn: () => getFn() });
+  const { data, isLoading } = useQuery({ queryKey: ["fila"], queryFn: () => getFn(), refetchInterval: 30_000 });
   const { data: logsData } = useQuery({ queryKey: ["wa-logs"], queryFn: () => logsFn() });
 
   const [activeMobile, setActiveMobile] = useState<OsStatus>("aguardando");
@@ -126,7 +126,9 @@ function FilaPage() {
     const ordem = data?.ordens.find((o) => o.id === id);
     if (ordem?.status === status) return;
     if (!ordem || !canAdvanceWorkOrder(ordem.status, status)) {
-      toast.warning("A OS só pode avançar. Para corrigir uma etapa anterior, procure a liderança.");
+      toast.warning(ordem?.status === "aguardando"
+        ? "Inicie a lavagem antes de avançar para essa etapa."
+        : "A OS só pode avançar. Para corrigir uma etapa anterior, procure a liderança.");
       return;
     }
     mut.mutate({ id, status });
