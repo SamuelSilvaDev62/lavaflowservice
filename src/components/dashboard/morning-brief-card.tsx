@@ -9,7 +9,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { FeatureGate } from "@/components/feature-gate";
+import { FeatureGate, GrowthInviteButton } from "@/components/feature-gate";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,9 +60,7 @@ function LockedMorningBrief() {
             </p>
           </div>
         </div>
-        <Button asChild size="sm" className="shrink-0 gap-2">
-          <Link to="/planos">Liberar no Growth <ArrowRight className="ml-1 h-4 w-4" /></Link>
-        </Button>
+        <GrowthInviteButton />
       </CardContent>
     </Card>
   );
