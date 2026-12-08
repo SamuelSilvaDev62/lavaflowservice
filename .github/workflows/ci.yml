@@ -62,6 +62,7 @@ jobs:
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           python3 tests/service-showcase-postgres.test.py
+          python3 tests/tracking-postgres.test.py
 
       - name: Typecheck
         run: npx tsc --noEmit
