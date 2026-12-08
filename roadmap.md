@@ -14,18 +14,16 @@
 - [x] Preparar fonte de tenants reais para futuros indicadores administrativos e bloqueio para futuros disparos automáticos (hoje só existem ações manuais).
 - [x] Testar acesso Growth, RLS, classificação privilegiada, bloqueios e exclusão de métricas em banco descartável.
 - [x] Lava Jato Itapeva confirmado pelo proprietário como conta de teste e marcado como demonstração (único tenant demo).
-- [ ] Conferir Presença Digital logado nessa conta (depende do acesso do proprietário).
+- [ ] Conferir o link de avaliações em Empresa e o aviso manual de veículo pronto nessa conta.
 
 # Integração clientes ↔ agendamentos
 - [x] Reutilizar cadastro rápido, selecionar cliente e preservar reserva no cadastro/cancelamento.
 - [x] Conectar Salvar e agendar à reserva com cliente pré-selecionado.
 - [x] Verificar duplicidades, concorrência, permissões e ambos os fluxos com dados sintéticos.
 
-# Presença Digital
-- [x] Persistir checklist e referências por tenant, sem conexão externa simulada.
-- [x] Reaproveitar contexto comercial, integrar geração ao Consultor e convites neutros de avaliação.
-- [x] Rastrear origem Google nos links públicos e medir reservas/OS vinculadas.
-- [ ] Verificar a tela com uma conta Growth de teste; a conta disponível é Free e mostra corretamente o bloqueio.
+# Escopo do piloto
+- Presença Digital, Perfil da Empresa e avaliações do Google fora do escopo.
+- Agendamento público e aviso manual no WhatsApp preservados; histórico não apagado.
 
 # Ordens de Serviço
 - [x] Implementar consulta paginada e métricas reais sem alterar listOrdens.

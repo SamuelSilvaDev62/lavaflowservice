@@ -29,12 +29,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { bookingChannel } from "@/lib/digital-presence";
 
 export const Route = createFileRoute("/agendar/$slug")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    utm_source: search["utm_source"] === "google" ? "google" : undefined,
-  }),
   component: function BookingRoute() {
     const { slug } = Route.useParams();
     return <Page key={slug} />;
@@ -79,7 +75,6 @@ const STEPS = [
 
 function Page() {
   const { slug } = Route.useParams();
-  const { utm_source } = Route.useSearch();
   const queryClient = useQueryClient();
   const emp = useServerFn(getEmpresaPublica);
   const slotsFn = useServerFn(getHorariosDisponiveis);
@@ -126,7 +121,6 @@ function Page() {
       enviar({
         data: {
           slug,
-          origem: bookingChannel(utm_source),
           nome,
           telefone,
           veiculo: veiculo || undefined,

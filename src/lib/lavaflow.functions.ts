@@ -4190,7 +4190,6 @@ export const getHorariosDisponiveis = createServerFn({ method: "GET" })
 export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     slug: z.string().min(1).max(80),
-    origem: z.enum(["publico", "google"]).default("publico"),
     nome: z.string().trim().min(2).max(120),
     telefone: z.string().trim().min(8).max(20).refine(v => normalizeBookingPhone(v).length >= 8, "Informe um telefone válido."),
     porte_veiculo: z.enum(["pequeno", "medio", "grande"]).nullable().optional(),
@@ -4271,14 +4270,14 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
       porte_veiculo: data.porte_veiculo ?? null,
       preco_reservado: data.servico_id ? data.preco_exibido ?? null : null,
       observacoes: data.veiculo ? `Veículo: ${data.veiculo}. ${data.observacoes ?? ""}`.trim() : data.observacoes ?? null,
-      origem: data.origem,
+      origem: "publico",
     }).select("preco_reservado").single();
     if (e2) throw new Error(e2.message);
     await supabaseAdmin.from("public_page_events").insert({
       owner_id,
       slug: data.slug,
       evento: "solicitacao_agendamento",
-      metadata: { servico_id: data.servico_id ?? null, data: data.data, hora: data.hora, origem: data.origem },
+      metadata: { servico_id: data.servico_id ?? null, data: data.data, hora: data.hora, origem: "publico" },
     } as any);
     return { ok: true, preco_reservado: reserva.preco_reservado };
   });
@@ -4294,7 +4293,7 @@ export const getDadosMensagemPronto = createServerFn({ method: "POST" })
     const { ownerId } = await getOwnerScope(supabase, userId);
     const { data: ordem, error } = await supabase
       .from("ordens_servico")
-      .select(`id, valor, cliente_id,
+      .select(`id, valor, cliente_id, status,
         clientes:cliente_id(id, nome, telefone, pontos_saldo),
         veiculos:veiculo_id(placa),
         servicos:servico_id(nome)`)

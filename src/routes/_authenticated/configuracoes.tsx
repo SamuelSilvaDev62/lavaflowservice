@@ -48,7 +48,7 @@ function Page() {
           <TabsTrigger value="msg">Mensagens</TabsTrigger>
           <TabsTrigger value="assinatura">Assinatura</TabsTrigger>
         </TabsList>
-        <TabsContent value="empresa"><EmpresaTab /></TabsContent>
+        <TabsContent value="empresa" className="space-y-4"><EmpresaTab /></TabsContent>
         <TabsContent value="servicos"><ServicosTab /></TabsContent>
         <TabsContent value="booking-visual"><BookingVisualTab /></TabsContent>
         <TabsContent value="upsell"><UpsellTab /></TabsContent>
@@ -591,7 +591,7 @@ function EmpresaTab() {
               <div className="space-y-1.5"><Label htmlFor="empresa-horario">Horário de funcionamento</Label><Input id="empresa-horario" maxLength={120} placeholder="Seg a Sex, 08h às 18h" value={f.horario_funcionamento} onChange={(e) => setF({ ...f, horario_funcionamento: e.target.value })} /></div>
             </section>
             <section className="space-y-3 border-t pt-4">
-              <h3 className="text-sm font-semibold">Presença digital</h3>
+              <h3 className="text-sm font-semibold">Canais e links</h3>
               <div className="space-y-1.5"><Label htmlFor="empresa-instagram">Instagram</Label><Input id="empresa-instagram" maxLength={80} placeholder="@seunegocio" value={f.instagram} onChange={(e) => setF({ ...f, instagram: e.target.value })} /></div>
             </section>
             <div className="sticky bottom-16 z-20 -mx-4 flex gap-2 border-t bg-card/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:justify-end sm:border-0 sm:px-0 lg:bottom-0">
@@ -662,7 +662,7 @@ function EmpresaTab() {
           {mapUrl && <Button asChild variant="outline" size="sm" className="mt-3 gap-2"><a href={mapUrl} target="_blank" rel="noopener noreferrer"><MapPin className="h-4 w-4" /> Abrir no Google Maps</a></Button>}
         </CardContent></Card>
         <Card><CardContent className="p-4 sm:p-5">
-          <h3 className="mb-1 flex items-center gap-2 font-display text-base font-semibold"><Globe className="h-4 w-4 text-primary" /> Presença digital</h3>
+          <h3 className="mb-1 flex items-center gap-2 font-display text-base font-semibold"><Globe className="h-4 w-4 text-primary" /> Canais e links</h3>
           <div className="divide-y">
             <ProfileItem icon={Instagram} label="Instagram" value={empresa?.instagram} href={instagramUrl} />
             <ProfileItem icon={Link2} label="Agendamento público" value={publicPath ? "Página de reservas disponível" : null} href={publicPath} />

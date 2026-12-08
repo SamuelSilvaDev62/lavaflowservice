@@ -22,8 +22,7 @@ export type BusinessContext = {
   observacoes_regionais?: string | null;
   referencias_locais?: string | null;
   concorrentes?: string | null;
-  // Presença Digital (apenas referências cadastradas — sem leitura automática)
-  google_business_url?: string | null;
+  // Referências online (apenas dados cadastrados, sem leitura automática)
   instagram_url?: string | null;
   facebook_url?: string | null;
   tiktok_url?: string | null;
@@ -87,7 +86,7 @@ export const BUSINESS_CONTEXT_GROUPS: Array<{
   },
   {
     id: "digital",
-    titulo: "Presença Digital",
+    titulo: "Referências online",
     porque: "Registra suas referências online. Servem de contexto — não há leitura automática.",
   },
   {
@@ -118,7 +117,6 @@ export const BUSINESS_CONTEXT_FIELDS: BusinessContextField[] = [
   { key: "observacoes_regionais", label: "Observações regionais", placeholder: "Ex.: muita poeira no verão, chuva forte em janeiro", long: true, peso: 1, grupo: "regiao" },
   { key: "concorrentes", label: "Referências / concorrentes", placeholder: "Nomes de negócios que você usa como referência", peso: 1, grupo: "regiao" },
 
-  { key: "google_business_url", label: "Google Business Profile (URL)", placeholder: "https://…", peso: 1, grupo: "digital" },
   { key: "instagram_url", label: "Instagram (URL)", placeholder: "https://instagram.com/…", peso: 1, grupo: "digital" },
   { key: "facebook_url", label: "Facebook (URL)", placeholder: "https://facebook.com/…", peso: 1, grupo: "digital" },
   { key: "tiktok_url", label: "TikTok (URL)", placeholder: "https://tiktok.com/@…", peso: 1, grupo: "digital" },
@@ -219,7 +217,7 @@ export type KnowledgeFact<T = string> = {
   key: string;
   value: T;
   origin: KnowledgeOrigin;
-  /** Fonte legível: "cadastro", "operacao", "google_business", etc. */
+  /** Fonte legível: "cadastro", "operacao", etc. */
   source: string;
   /** 0–1. Conhecimento explícito do proprietário vale 1. */
   confidence: number;
@@ -245,7 +243,7 @@ export function businessContextFacts(
 }
 
 // ---------------------------------------------------------------------------
-// Fontes de conhecimento (estado exibido na aba Presença Digital).
+// Fontes de conhecimento exibidas no contexto do negócio.
 // ---------------------------------------------------------------------------
 
 export type KnowledgeSourceState = "ativo" | "referencia" | "nao_informado";
@@ -280,7 +278,6 @@ export function knowledgeSources(
       origin: "observed",
       detalhe: opts.temHistorico ? "Ordens, agendamentos e clientes registrados." : "Ainda sem histórico suficiente.",
     },
-    { id: "google_business", nome: "Google Business Profile", estado: ref(c.google_business_url), origin: "explicit" },
     { id: "instagram", nome: "Instagram", estado: ref(c.instagram_url), origin: "explicit" },
     { id: "facebook", nome: "Facebook", estado: ref(c.facebook_url), origin: "explicit" },
     { id: "tiktok", nome: "TikTok", estado: ref(c.tiktok_url), origin: "explicit" },

@@ -129,7 +129,7 @@ const OrderRow = memo(function OrderRow({ order: o, mode }: { order: Order; mode
   const mut = useMutation({ mutationFn: (status: OsStatus) => update({ data: { id: o.id, status } }),
     onSuccess: (_r, status) => {
       qc.invalidateQueries({ queryKey: ["ordens"] }); qc.invalidateQueries({ queryKey: ["fila"] });
-      if (status === "entregue") toast.success("OS entregue. Convide o cliente a avaliar em Oportunidades → Presença Digital (o envio pelo WhatsApp é manual).", { duration: 8000 });
+      if (status === "entregue") toast.success("OS entregue.");
       else if (status === "pronto") toast.success("OS pronta. Avise o cliente pelo WhatsApp: o envio é manual, pela Fila.");
       else toast.success("Status atualizado");
     },
