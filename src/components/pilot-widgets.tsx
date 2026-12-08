@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { MessageSquareWarning, Clock, X } from "lucide-react";
+import { MessageSquareWarning, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -66,7 +66,7 @@ export function FeedbackButton() {
 }
 
 export function SatisfactionSurvey() {
-  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
   const getState = useServerFn(getPilotSurveyState);
   const send = useServerFn(submitPilotFeedback);
   const qc = useQueryClient();
@@ -77,19 +77,32 @@ export function SatisfactionSurvey() {
     onSuccess: () => { toast.success("Obrigado pela avaliação!"); qc.setQueryData(["pilot-survey"], { due: false }); },
     onError: (e) => toast.error(e.message || "Não foi possível enviar."),
   });
-  if (!data?.due || hidden) return null;
+  const key = data && "storageKey" in data && data.due ? data.storageKey : undefined;
+  useEffect(() => {
+    if (!key) return;
+    try {
+      const now = Date.now();
+      if (Number(localStorage.getItem(key)) > now) return;
+      localStorage.setItem(key, String(now + 30 * 86400000));
+      setOpen(true);
+    } catch { /* Skip the prompt when the browser cannot remember it. */ }
+  }, [key]);
+  if (!key || !open) return null;
   return (
-    <section aria-label="Pesquisa de satisfação" className="mb-4 rounded-2xl border bg-card p-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-        <p className="min-w-0 text-sm font-medium">De 0 a 10, quanto você recomendaria o LavaFlow a outro lava-rápido?</p>
-        <button type="button" aria-label="Responder depois" className="grid h-11 w-11 place-content-center rounded-md text-muted-foreground hover:bg-muted" onClick={() => setHidden(true)}><X className="h-4 w-4" /></button>
-      </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Como foi seu mês com o LavaFlow?</DialogTitle>
+          <DialogDescription>De 0 a 10, quanto você recomendaria o LavaFlow a outro lava-rápido? Toque em uma nota para enviar.</DialogDescription>
+        </DialogHeader>
       <Textarea aria-label="Comentário opcional" maxLength={2000} rows={2} className="mt-2" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comentário (opcional)" />
       <div className="mt-3 grid grid-cols-6 gap-1 sm:grid-cols-11">
         {Array.from({ length: 11 }, (_, n) => (
           <Button key={n} type="button" variant="outline" className="min-h-11 px-0" disabled={mut.isPending} onClick={() => mut.mutate(n)}>{n}</Button>
         ))}
       </div>
-    </section>
+      <Button variant="ghost" onClick={() => setOpen(false)}>Agora não</Button>
+      </DialogContent>
+    </Dialog>
   );
 }
