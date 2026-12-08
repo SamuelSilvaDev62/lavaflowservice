@@ -1,5 +1,5 @@
 import { CustomerCombobox } from "@/components/customer-combobox";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -461,6 +461,7 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
   const [open, setOpen] = useState(false);
   const upd = useServerFn(updateAgendamentoStatus);
   const ini = useServerFn(iniciarAtendimento);
+  const goTo = useNavigate();
   const qc = useQueryClient();
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["agendamentos"] });
@@ -475,7 +476,11 @@ function AgendamentoCard({ a, empresa }: { a: any; empresa?: { nome_fantasia?: s
   });
   const start = useMutation({
     mutationFn: () => ini({ data: { id: a.id } }),
-    onSuccess: () => { invalidate(); toast.success("Atendimento iniciado - OS criada na fila"); setOpen(false); },
+    onSuccess: () => {
+      invalidate(); setOpen(false);
+      toast.success("Atendimento iniciado. A OS já está na fila.");
+      void goTo({ to: "/fila" });
+    },
     onError: (e: any) => toast.error(e?.message ?? "Erro"),
   });
 

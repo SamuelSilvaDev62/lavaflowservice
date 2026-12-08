@@ -1,3 +1,14 @@
+# Piloto em negócios reais (etapas 1–6)
+- [x] Checklist de 7 etapas reais, teste de link e prontidão da página pública.
+- [x] Reserva → OS leva direto à Fila; entrega lembra convite de avaliação; WhatsApp sempre manual e explícito.
+- [x] Explicação do Free/teste de 7 dias, aviso 2 dias antes do fim.
+- [x] Relatos por tela e pesquisa após 7 dias, com permissões testadas.
+- [x] Painel interno do piloto (/admin-piloto) só com estabelecimentos reais e alerta de preço da Stripe (somente leitura).
+- [ ] Corrigir na Stripe o preço do Growth (hoje R$ 179, precisa R$ 99) — ação do proprietário.
+- [ ] Resolver as duas assinaturas ativas duplicadas na Stripe — ação do proprietário.
+- [ ] Publicar somente após os dois itens acima.
+- Etapa 7 (portal por e-mail, limite por IP) e ideias opcionais adiadas.
+
 # Conta de demonstração permanente
 - [x] Preparar identificação protegida de demo, acesso Growth permanente e bloqueio de cobrança.
 - [x] Preparar fonte de tenants reais para futuros indicadores administrativos e bloqueio para futuros disparos automáticos (hoje só existem ações manuais).

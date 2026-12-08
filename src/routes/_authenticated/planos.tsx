@@ -122,6 +122,18 @@ function PlanosPage() {
         </Card>
       ) : null}
 
+      <Card>
+        <CardContent className="space-y-2 p-4 text-sm sm:p-5">
+          <h2 className="font-display font-semibold">Como funciona o teste do Growth</h2>
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+            <li>O Free continua grátis: clientes, agenda, link de agendamento, fila e OS.</li>
+            <li>O teste do Growth dura {GROWTH_TRIAL_DAYS} dias, não pede cartão e pode ser usado uma vez.</li>
+            <li>Avisamos 2 dias antes de terminar.</li>
+            <li>Ao fim do teste, sem assinatura, a conta volta ao Free sem perder dados; nada é cobrado automaticamente.</li>
+          </ul>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-3 md:grid-cols-2">
         {TIERS.map((t) => {
           const atual = entitlement.tier === t.id;

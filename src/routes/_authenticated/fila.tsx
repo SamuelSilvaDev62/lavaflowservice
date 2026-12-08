@@ -198,8 +198,11 @@ function FilaPage() {
           <Card className="border-dashed">
             <CardContent className="p-6 text-center">
               <p className="font-display font-semibold">Fila vazia 🧼</p>
-              <p className="text-sm text-muted-foreground mt-1">Nenhum carro em atendimento agora.</p>
-              <Button asChild size="sm" className="mt-3"><Link to="/ordens">Criar nova OS</Link></Button>
+              <p className="text-sm text-muted-foreground mt-1">Nenhum carro em atendimento agora. Inicie um atendimento pela Agenda ou crie uma OS avulsa.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Button asChild size="sm" className="min-h-11"><Link to="/agendamentos">Ver agenda</Link></Button>
+                <Button asChild size="sm" variant="outline" className="min-h-11"><Link to="/ordens">Criar nova OS</Link></Button>
+              </div>
             </CardContent>
           </Card>
         </div>

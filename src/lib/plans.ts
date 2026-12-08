@@ -90,6 +90,11 @@ export const GROWTH_PRICE_BRL = 99;
 /** Valor esperado do Price da Stripe em centavos (validado antes do Checkout). */
 export const GROWTH_PRICE_CENTS = 9900;
 
+/** O Price da Stripe precisa ser ativo, mensal, em BRL e no valor exato do Growth. */
+export function growthPriceMatches(price: { active?: boolean | null; currency?: string | null; unit_amount?: number | null; recurring?: { interval?: string | null } | null }): boolean {
+  return price.active !== false && price.currency === "brl" && price.recurring?.interval === "month" && price.unit_amount === GROWTH_PRICE_CENTS;
+}
+
 export const TIERS: TierDefinition[] = [
   {
     id: "free",
