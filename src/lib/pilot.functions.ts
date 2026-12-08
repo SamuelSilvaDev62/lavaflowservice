@@ -54,10 +54,10 @@ export const getPilotSurveyState = createServerFn({ method: "GET" })
     if (role !== "owner" && role !== "admin") return { due: false };
     const [emp, ans] = await Promise.all([
       context.supabase.from("empresa").select("created_at").eq("owner_id", ownerId).maybeSingle(),
-      context.supabase.from("pilot_feedback").select("id", { count: "exact", head: true }).eq("user_id", context.userId).eq("kind", "pesquisa"),
+      context.supabase.from("pilot_feedback").select("created_at").eq("owner_id", ownerId).eq("user_id", context.userId).eq("kind", "pesquisa").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
     if (emp.error || ans.error) return { due: false };
-    return { due: surveyDue((emp.data?.created_at ?? null) as string | null, (ans.count ?? 0) > 0) };
+    return { due: surveyDue(ans.data?.created_at ?? emp.data?.created_at ?? null), storageKey: `pilot-survey:${ownerId}:${context.userId}` };
   });
 
 export const getPilotAdmin = createServerFn({ method: "GET" })

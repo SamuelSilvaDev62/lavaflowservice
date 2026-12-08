@@ -231,7 +231,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="mx-auto max-w-7xl animate-in fade-in px-4 py-6 duration-300 lg:px-10 lg:py-7">
           <TrialEndingBanner />
-          <SatisfactionSurvey />
+          {pathname === "/dashboard" && <SatisfactionSurvey />}
           {children}
           <div className="mt-8 flex justify-center"><FeedbackButton /></div>
         </div>

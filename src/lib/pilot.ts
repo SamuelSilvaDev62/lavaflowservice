@@ -55,11 +55,11 @@ export function trialEndingNotice(trialEndsAt: string | null, isTrial: boolean, 
   return { daysLeft: Math.max(1, Math.ceil(left / DAY)) };
 }
 
-/** Pesquisa de satisfação: após 7 dias de conta e somente uma vez. */
-export function surveyDue(accountCreatedAt: string | null, alreadyAnswered: boolean, now: number = Date.now()): boolean {
-  if (alreadyAnswered || !accountCreatedAt) return false;
-  const t = new Date(accountCreatedAt).getTime();
-  return Number.isFinite(t) && now - t >= 7 * DAY;
+/** Pesquisa de satisfação: 30 dias desde o cadastro ou a avaliação mais recente. */
+export function surveyDue(lastSurveyOrSignup: string | null, now: number = Date.now()): boolean {
+  if (!lastSurveyOrSignup) return false;
+  const t = new Date(lastSurveyOrSignup).getTime();
+  return Number.isFinite(t) && now - t >= 30 * DAY;
 }
 
 export type TenantMilestoneInput = {
