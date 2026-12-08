@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { summarizeCustomerHistory } from "@/lib/customer-history";
 import { z } from "zod";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -56,14 +57,14 @@ function ClientSummary({ label, value, icon: Icon, hint, tone, onClick, active, 
       aria-label={label + ": " + value + ". " + action}
       className="group h-full w-full rounded-3xl text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
       <Card className={"h-full min-w-0 cursor-pointer border bg-card shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md " + (active ? "border-primary/35" : "border-border/60 group-hover:border-primary/25")}>
-        <CardContent className="flex h-full min-h-32 flex-col justify-between gap-3 p-4 sm:p-5">
+        <CardContent className="flex h-full min-h-24 flex-col justify-between gap-2 p-3 sm:p-5">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <p className="text-xs font-medium leading-5 text-muted-foreground sm:text-sm">{label}</p>
             <span className="flex shrink-0 items-center gap-1">
-              <span className={"grid h-9 w-9 place-items-center rounded-xl " + (tone === "green" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-primary/10 text-primary")}>
+              <span className={"grid h-7 w-7 sm:h-9 sm:w-9 place-items-center rounded-xl " + (tone === "green" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-primary/10 text-primary")}>
                 <Icon className="h-4 w-4" aria-hidden />
               </span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/50 group-hover:text-primary" aria-hidden />
+              <ArrowUpRight className="hidden h-3.5 w-3.5 text-muted-foreground/50 group-hover:text-primary sm:block" aria-hidden />
             </span>
           </div>
           <div className="min-w-0">
@@ -102,10 +103,9 @@ function Page() {
   const [expandedClienteId, setExpandedClienteId] = useState<string | null>(null);
 
   const clientes = data?.clientes ?? [];
-  const totalClientes = clientes.length;
-  const comVisitas = clientes.filter(c => Number(c.visitas ?? 0) > 0).length;
-  const semVisitas = totalClientes - comVisitas;
-  const valorRegistrado90 = clientes.reduce((sum, c) => sum + Number(c.total_gasto ?? 0), 0);
+  const { total: totalClientes, withOrders: comVisitas, withoutOrders: semVisitas, recent, value90: valorRegistrado90 } = summarizeCustomerHistory(clientes);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); setExpandedClienteId(null); }, [q, segmento, ordenacao, filtroRecompensa]);
 
   const queryNome = q.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const queryDigitos = q.replace(/\D/g, "");
@@ -117,18 +117,21 @@ function Page() {
     const telefone = String(c.telefone ?? "").replace(/\D/g, "");
     const matchesSearch = !queryNome || nome.includes(queryNome) || (!!queryDigitos && telefone.includes(queryDigitos));
     const matchesSegmento = segmento === "todos" ||
-      (segmento === "com_visitas" && Number(c.visitas ?? 0) > 0) ||
-      (segmento === "sem_visitas" && Number(c.visitas ?? 0) === 0);
+      (segmento === "com_visitas" && !!c.ultima_os) ||
+      (segmento === "sem_visitas" && !c.ultima_os);
     return matchesSearch && matchesSegmento && (!filtroRecompensa || (recompensaIds ? recompensaIds.has(c.id) : false));
   }).sort((a, b) => {
     if (ordenacao === "mais_visitas") return Number(b.visitas ?? 0) - Number(a.visitas ?? 0) || a.nome.localeCompare(b.nome, "pt-BR");
     if (ordenacao === "maior_valor") return Number(b.total_gasto ?? 0) - Number(a.total_gasto ?? 0) || a.nome.localeCompare(b.nome, "pt-BR");
-    if (ordenacao === "ultima_visita") return String(b.ultima_visita ?? "").localeCompare(String(a.ultima_visita ?? "")) || a.nome.localeCompare(b.nome, "pt-BR");
+    if (ordenacao === "ultima_visita") return String(b.ultima_os ?? "").localeCompare(String(a.ultima_os ?? "")) || a.nome.localeCompare(b.nome, "pt-BR");
     return a.nome.localeCompare(b.nome, "pt-BR");
   });
 
+  const pages = Math.max(1, Math.ceil(filtered.length / 10));
+  const currentPage = Math.min(page, pages);
+  const pageStart = (currentPage - 1) * 10;
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-4 pb-8">
       <header className="relative overflow-hidden rounded-[28px] border border-primary/10 bg-gradient-to-br from-primary/[0.09] via-card to-card p-5 shadow-sm sm:p-7">
         <div className="pointer-events-none absolute -right-12 -top-20 h-52 w-52 rounded-full bg-primary/[0.06] blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -174,20 +177,20 @@ function Page() {
       ) : (
         <>
           <section aria-label="Resumo da carteira" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <ClientSummary icon={UsersRound} label="Clientes cadastrados" value={String(totalClientes)}
+            <ClientSummary icon={UsersRound} label="Cadastrados" value={String(totalClientes)}
               hint="Total de cadastros" action="Ver todos"
               active={segmento === "todos" && ordenacao === "nome" && !q && !filtroRecompensa}
               onClick={() => { setQ(""); setSegmento("todos"); setOrdenacao("nome"); if (filtroRecompensa) navigate({ search: {} }); }} />
-            <ClientSummary icon={CheckCircle2} label="Com atendimentos" value={String(comVisitas)}
-              hint="Com OS nos últimos 90 dias" tone="green" action="Filtrar carteira"
+            <ClientSummary icon={CheckCircle2} label="Com histórico" value={String(comVisitas)}
+              hint={recent + " com OS nos últimos 90 dias"} tone="green" action="Filtrar carteira"
               active={segmento === "com_visitas" && !q && !filtroRecompensa}
               onClick={() => { setQ(""); setSegmento("com_visitas"); if (filtroRecompensa) navigate({ search: {} }); }} />
-            <ClientSummary icon={CalendarClock} label="Sem atendimentos" value={String(semVisitas)}
-              hint="Sem OS nos últimos 90 dias" action="Ver clientes"
+            <ClientSummary icon={CalendarClock} label="Sem histórico" value={String(semVisitas)}
+              hint="Nenhuma OS registrada" action="Ver clientes"
               active={segmento === "sem_visitas" && !q && !filtroRecompensa}
               onClick={() => { setQ(""); setSegmento("sem_visitas"); if (filtroRecompensa) navigate({ search: {} }); }} />
-            <ClientSummary icon={Wallet} label="Valor registrado em OS" value={brl(valorRegistrado90)}
-              hint="Ordens dos últimos 90 dias; não indica pagamento" tone="green" action="Ordenar por valor"
+            <ClientSummary icon={Wallet} label="Valor em OS (90d)" value={brl(valorRegistrado90)}
+              hint="Valor registrado, não pagamento" tone="green" action="Ordenar por valor"
               active={ordenacao === "maior_valor" && segmento === "todos" && !q && !filtroRecompensa}
               onClick={() => { setQ(""); setSegmento("todos"); setOrdenacao("maior_valor"); if (filtroRecompensa) navigate({ search: {} }); }} />
           </section>
@@ -223,15 +226,15 @@ function Page() {
               <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar carteira">
                 {([
                   ["todos", "Todos", totalClientes],
-                  ["com_visitas", "Com atendimentos", comVisitas],
-                  ["sem_visitas", "Sem atendimentos", semVisitas],
+                  ["com_visitas", "Com histórico", comVisitas],
+                  ["sem_visitas", "Sem histórico", semVisitas],
                 ] as const).map(([value, label, count]) => (
                   <button key={value} type="button" aria-pressed={segmento === value} onClick={() => setSegmento(value)}
                     className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${segmento === value ? "border-primary/30 bg-primary/10 text-primary" : "border-border/70 bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground"}`}>
                     {label} <span className="tabular-nums opacity-75">{count}</span>
                   </button>
                 ))}
-                <span className="ml-auto text-xs text-muted-foreground">{filtered.length} exibidos</span>
+                <span className="ml-auto text-xs text-muted-foreground">{filtered.length} encontrados</span>
               </div>
 
               {filtroRecompensa && (
@@ -262,9 +265,9 @@ function Page() {
             </CardContent></Card>
           ) : (
             <section className="grid items-start gap-2.5 lg:grid-cols-2" aria-label="Lista de clientes">
-              {filtered.map(c => {
+              {filtered.slice(pageStart, pageStart + 10).map(c => {
                 const visits = Number(c.visitas ?? 0);
-                const days = c.ultima_visita ? daysBetween(c.ultima_visita) : null;
+                const days = c.ultima_os ? Math.max(0, daysBetween(c.ultima_os)) : null;
                 const rec = filtroRecompensa ? recData?.clientes.find(r => r.id === c.id) : null;
                 const phone = c.telefone?.trim() || "";
                 const canMessage = phone.replace(/\D/g, "").length >= 10;
@@ -280,9 +283,9 @@ function Page() {
                         aria-controls={detailsId}
                         aria-label={c.nome + ". " + (expanded ? "Ocultar" : "Mostrar") + " detalhes do cliente"}
                         onClick={() => setExpandedClienteId(id => id === c.id ? null : c.id)}
-                        className="group flex min-h-20 w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/25 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
+                        className="group flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/25 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
                       >
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 font-display text-sm font-bold text-primary" aria-hidden>
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary/10 font-display text-sm font-bold text-primary" aria-hidden>
                           {initials(c.nome)}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -291,8 +294,8 @@ function Page() {
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
                           {fromOnlineBooking && <Badge variant="secondary" className="hidden text-[10px] sm:inline-flex">Reserva online</Badge>}
-                          <Badge variant={visits ? "secondary" : "outline"} className="hidden text-[10px] min-[400px]:inline-flex">
-                            {visits ? "Com histórico" : "Sem OS recentes"}
+                          <Badge variant={c.ultima_os ? "secondary" : "outline"} className="hidden text-[10px] min-[400px]:inline-flex">
+                            {visits ? "OS recente" : c.ultima_os ? "Histórico antigo" : "Sem OS"}
                           </Badge>
                           <ChevronDown className={"h-4 w-4 text-muted-foreground transition-transform duration-200 group-hover:text-primary " + (expanded ? "rotate-180" : "")} aria-hidden />
                         </span>
@@ -324,7 +327,7 @@ function Page() {
                             )}
                             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-3">
                               <p className="text-[11px] text-muted-foreground">
-                                {days == null ? "Sem OS nos últimos 90 dias" : days === 0 ? "Último atendimento hoje" : "Último atendimento há " + days + (days === 1 ? " dia" : " dias")}
+                                {days == null ? "Nenhuma OS registrada" : days === 0 ? "Última OS hoje" : "Última OS há " + days + (days === 1 ? " dia" : " dias")}
                               </p>
                               <div className="flex flex-wrap items-center gap-2">
                                 {canMessage && (
@@ -348,8 +351,9 @@ function Page() {
               })}
             </section>
           )}
+          {filtered.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground" aria-label="Paginação da carteira"><Button size="sm" variant="outline" disabled={currentPage === 1} onClick={() => { setPage(currentPage - 1); setExpandedClienteId(null); }}>Anterior</Button><span>{pageStart + 1}–{Math.min(pageStart + 10, filtered.length)} de {filtered.length}</span><Button size="sm" variant="outline" disabled={currentPage === pages} onClick={() => { setPage(currentPage + 1); setExpandedClienteId(null); }}>Próxima</Button></div>}
           {totalClientes > 0 && (
-            <p className="px-1 text-xs text-muted-foreground">Visitas e valores registrados consideram ordens de serviço dos últimos 90 dias; pontos representam o saldo atual.</p>
+            <p className="px-1 text-xs text-muted-foreground">Histórico considera todas as OS registradas; quantidade de OS recentes e valores consideram os últimos 90 dias. Pontos representam o saldo atual.</p>
           )}
         </>
       )}
