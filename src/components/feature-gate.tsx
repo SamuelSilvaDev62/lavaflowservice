@@ -3,15 +3,25 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Lock, Sparkles, TrendingUp } from "lucide-react";
+import { useRole } from "@/hooks/use-role";
+import { GESTAO, canAny } from "@/lib/rbac";
 import { useFeature } from "@/hooks/use-entitlement";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getGrowthPreview } from "@/lib/growth.functions";
 import { brl } from "@/lib/format";
-import { FEATURE_LABELS, GROWTH_PRICE_BRL, isFreeFeature, type FeatureKey } from "@/lib/plans";
+import { FEATURE_LABELS, GROWTH_TRIAL_DAYS, isFreeFeature, type FeatureKey } from "@/lib/plans";
 
 /** Copy contextual por recurso — dor primeiro, preço depois. Sem PII. */
 const PAYWALL_COPY: Partial<Record<FeatureKey, { titulo: string; texto: (p?: any) => string }>> = {
+  whatsapp_automacoes: {
+    titulo: "Avise o cliente pelo WhatsApp",
+    texto: () => "Abra a mensagem preparada para o atendimento, confira o texto e envie pelo WhatsApp.",
+  },
+  acompanhamento_cliente: {
+    titulo: "Deixe o cliente acompanhar o serviço",
+    texto: () => "Compartilhe um link privado para o cliente consultar o andamento do veículo.",
+  },
   oportunidades: {
     titulo: "Onde está o dinheiro que você ainda não cobrou",
     texto: (p) =>
@@ -70,15 +80,37 @@ const PAYWALL_COPY: Partial<Record<FeatureKey, { titulo: string; texto: (p?: any
   },
 };
 
-export function UpgradeCard({ feature }: { feature: FeatureKey }) {
+function useGrowthInvite() {
+  const { role, isLoading } = useRole();
+  const canViewPlans = canAny(role, GESTAO);
   const fetchPreview = useServerFn(getGrowthPreview);
   const { data } = useQuery({
     queryKey: ["growth-preview"],
     queryFn: () => fetchPreview(),
     staleTime: 5 * 60_000,
     retry: 0,
+    enabled: canViewPlans,
   });
 
+  return { data: canViewPlans ? data : undefined, canViewPlans, isLoading };
+}
+
+export function GrowthInviteButton() {
+  const { data, canViewPlans, isLoading } = useGrowthInvite();
+  if (isLoading) return null;
+  if (!canViewPlans) return <p className="text-sm">Fale com a gestão da loja sobre o Growth.</p>;
+  return (
+    <Button asChild>
+      <Link to="/planos">
+        <Sparkles className="mr-2 h-4 w-4" />
+        {data?.trialElegivel ? `Testar Growth por ${GROWTH_TRIAL_DAYS} dias sem cartão` : "Ver plano Growth"}
+      </Link>
+    </Button>
+  );
+}
+
+export function UpgradeCard({ feature }: { feature: FeatureKey }) {
+  const { data } = useGrowthInvite();
   const copy = PAYWALL_COPY[feature];
   const titulo = copy?.titulo ?? `${FEATURE_LABELS[feature]} faz parte do Growth`;
   const texto = copy?.texto?.(data) ?? "Assine o Growth para liberar este recurso.";
@@ -110,12 +142,7 @@ export function UpgradeCard({ feature }: { feature: FeatureKey }) {
         ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button asChild>
-            <Link to="/planos">
-              <Sparkles className="mr-2 h-4 w-4" />
-              {data?.trialElegivel ? "Testar Growth por 7 dias" : `Assinar Growth · ${brl(GROWTH_PRICE_BRL)}/mês`}
-            </Link>
-          </Button>
+          <GrowthInviteButton />
         </div>
         <p className="text-xs text-muted-foreground">
           Seu plano Free continua funcionando normalmente. Valores são potencial estimado a partir do
