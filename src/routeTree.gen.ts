@@ -16,6 +16,7 @@ import { Route as LpRouteImport } from './routes/lp'
 import { Route as ModoEquipeRouteImport } from './routes/modo-equipe'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as TrustRouteImport } from './routes/trust'
+import { Route as AuthenticatedAdminPilotoRouteImport } from './routes/_authenticated/admin-piloto'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedAssinaturasRouteImport } from './routes/_authenticated/assinaturas'
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
@@ -74,6 +75,12 @@ const TrustRoute = TrustRouteImport.update({
   path: '/trust',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminPilotoRoute =
+  AuthenticatedAdminPilotoRouteImport.update({
+    id: '/admin-piloto',
+    path: '/admin-piloto',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAgendamentosRoute =
   AuthenticatedAgendamentosRouteImport.update({
     id: '/agendamentos',
@@ -204,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/trust': typeof TrustRoute
+  '/admin-piloto': typeof AuthenticatedAdminPilotoRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/assinaturas': typeof AuthenticatedAssinaturasRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -235,6 +243,7 @@ export interface FileRoutesByTo {
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/trust': typeof TrustRoute
+  '/admin-piloto': typeof AuthenticatedAdminPilotoRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/assinaturas': typeof AuthenticatedAssinaturasRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -268,6 +277,7 @@ export interface FileRoutesById {
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/trust': typeof TrustRoute
+  '/_authenticated/admin-piloto': typeof AuthenticatedAdminPilotoRoute
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/assinaturas': typeof AuthenticatedAssinaturasRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/modo-equipe'
     | '/politica-de-privacidade'
     | '/trust'
+    | '/admin-piloto'
     | '/agendamentos'
     | '/assinaturas'
     | '/assistente'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/modo-equipe'
     | '/politica-de-privacidade'
     | '/trust'
+    | '/admin-piloto'
     | '/agendamentos'
     | '/assinaturas'
     | '/assistente'
@@ -364,6 +376,7 @@ export interface FileRouteTypes {
     | '/modo-equipe'
     | '/politica-de-privacidade'
     | '/trust'
+    | '/_authenticated/admin-piloto'
     | '/_authenticated/agendamentos'
     | '/_authenticated/assinaturas'
     | '/_authenticated/assistente'
@@ -454,6 +467,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/trust'
       preLoaderRoute: typeof TrustRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin-piloto': {
+      id: '/_authenticated/admin-piloto'
+      path: '/admin-piloto'
+      fullPath: '/admin-piloto'
+      preLoaderRoute: typeof AuthenticatedAdminPilotoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/agendamentos': {
       id: '/_authenticated/agendamentos'
@@ -620,6 +640,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminPilotoRoute: typeof AuthenticatedAdminPilotoRoute
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedAssinaturasRoute: typeof AuthenticatedAssinaturasRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
@@ -641,6 +662,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminPilotoRoute: AuthenticatedAdminPilotoRoute,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
   AuthenticatedAssinaturasRoute: AuthenticatedAssinaturasRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,

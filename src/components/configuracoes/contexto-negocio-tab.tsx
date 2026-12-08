@@ -86,7 +86,7 @@ export function ContextoNegocioTab() {
           <p className="text-xs text-muted-foreground">
             Nome, endereço, horário, Instagram, Facebook e site vêm automaticamente da aba Empresa — não
             precisa digitar de novo. Os links são apenas referências cadastradas: o LavaFlow não faz leitura
-            automática do Google ou das redes sociais.
+            automática das redes sociais.
           </p>
         </CardContent>
       </Card>

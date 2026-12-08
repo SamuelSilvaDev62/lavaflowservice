@@ -1,3 +1,4 @@
+import { growthPriceMatches } from "./plans";
 // Cliente Stripe mínimo via REST (compatível com o runtime Worker).
 // Nunca importe este arquivo em código de cliente.
 
@@ -194,33 +195,42 @@ export function priceIdForPlan(plan: "essencial" | "growth" | "intelligence"): {
  * precisa existir, estar ativo, ser recorrente mensal em BRL e valer R$ 99,00.
  * Evita cobrar valor divergente da promessa pública.
  */
+export type GrowthPriceCheck =
+  | { status: "ok"; priceId: string }
+  | { status: "nao_configurado" | "stripe_indisponivel" }
+  | { status: "divergente"; priceId: string; active: boolean | null; currency: string | null; unitAmount: number | null; interval: string | null };
+
+/** Leitura (GET) do Price do Growth, comparado com plans.ts. Nunca altera a Stripe. */
+export async function checkGrowthPrice(): Promise<GrowthPriceCheck> {
+  const id = process.env["STRIPE_PRICE_GROWTH"];
+  if (!id || !isStripeConfigured()) return { status: "nao_configurado" };
+  let price: { active?: boolean; currency?: string; unit_amount?: number | null; recurring?: { interval?: string } | null };
+  try {
+    price = await stripeRequest(`/prices/${id}`, { method: "GET" });
+  } catch {
+    return { status: "stripe_indisponivel" };
+  }
+  const r = growthPriceMatches(price);
+  const masked = `${id.slice(0, 12)}…`;
+  if (r) return { status: "ok", priceId: masked };
+  return {
+    status: "divergente", priceId: masked, active: price.active ?? null, currency: price.currency ?? null,
+    unitAmount: price.unit_amount ?? null, interval: price.recurring?.interval ?? null,
+  };
+}
+
+/**
+ * Valida (read-only) o Price do Growth antes de qualquer Checkout:
+ * precisa existir, estar ativo, ser recorrente mensal em BRL e valer o preço de plans.ts.
+ */
 export async function assertGrowthPriceValido(): Promise<string> {
   const id = process.env["STRIPE_PRICE_GROWTH"];
   if (!id) {
     throw new Error("Assinatura indisponível: preço do Growth não configurado neste ambiente.");
   }
-  const price = await stripeRequest<{
-    id: string;
-    active?: boolean;
-    currency?: string;
-    unit_amount?: number | null;
-    recurring?: { interval?: string } | null;
-  }>(`/prices/${id}`, { method: "GET" });
-
-  const ok =
-    price.active !== false &&
-    price.currency === "brl" &&
-    price.recurring?.interval === "month" &&
-    price.unit_amount === 9900;
-
-  if (!ok) {
-    console.error("[billing] Price do Growth divergente", {
-      priceId: `${id.slice(0, 12)}…`,
-      active: price.active,
-      currency: price.currency,
-      unitAmount: price.unit_amount,
-      interval: price.recurring?.interval,
-    });
+  const check = await checkGrowthPrice();
+  if (check.status !== "ok") {
+    console.error("[billing] Price do Growth divergente", check);
     throw new Error(
       "Assinatura temporariamente indisponível: o preço configurado não corresponde ao Growth de R$ 99/mês. Nada foi cobrado.",
     );
