@@ -82,67 +82,142 @@ const normalized = (s: string) =>
     .toLowerCase()
     .trim();
 
-export function serviceQuestions(name: string, category: string | null): string[] {
-  const kind = normalized(`${name} ${category ?? ""}`);
-  if (/higieniza.*banco|higieniza.*intern|estofad/.test(kind))
-    return [
-      "Aspiração dos bancos",
-      "Limpeza dos tecidos",
-      "Limpeza dos tapetes",
-      "Limpeza do teto",
-    ];
-  if (/polimento|vitrifica/.test(kind))
-    return [
+const templates = {
+  bancos: {
+    description: "Para remover a sujeira acumulada nos bancos do veículo.",
+    items: ["Limpeza dos bancos", "Aspiração dos bancos", "Limpeza dos tapetes"],
+    faq: { pergunta: "Quanto tempo os bancos levam para secar?", resposta: "" },
+  },
+  polimento: {
+    description: "Para recuperar o brilho e melhorar o aspecto da pintura.",
+    items: [
+      "Polimento da pintura",
       "Lavagem preparatória",
       "Descontaminação da pintura",
-      "Polimento da pintura",
       "Aplicação de proteção",
-    ];
-  if (/lavagem|lavacao/.test(kind))
-    return [
-      "Aspiração interna",
+    ],
+    faq: {
+      pergunta: "Que tipo de risco o polimento pode melhorar?",
+      resposta:
+        "Pode reduzir marcas superficiais na pintura. Riscos profundos precisam de avaliação. Polimento não corrige amassados.",
+    },
+  },
+  lavagem: {
+    description: "Para manter o carro limpo no dia a dia.",
+    items: [
+      "Lavagem externa",
       "Limpeza das rodas",
+      "Aspiração interna",
       "Limpeza dos cantos das portas",
       "Higienização dos bancos",
-    ];
-  return ["Limpeza externa", "Limpeza interna", "Acabamento"];
+    ],
+    faq: null,
+  },
+  outro: { description: "", items: [], faq: null },
+};
+
+function templateKind(label: string): keyof typeof templates {
+  const kind = normalized(label);
+  if (/higieniza.*banco|lavag.*banco|higieniza.*intern|estofad/.test(kind)) return "bancos";
+  if (/polimento/.test(kind)) return "polimento";
+  if (/lavagem|lavacao/.test(kind) && !/motor|chassi|tecnic/.test(kind)) return "lavagem";
+  return "outro";
 }
 
-export function generateShowcase(answers: Answer[]): {
-  descricao: string;
-  vitrine_detalhes: Details;
-} {
-  const known = answers.filter((a) => a.estado !== "desconhecido" && a.item.trim());
-  const items = (state: Answer["estado"]) =>
-    known.filter((a) => a.estado === state).map((a) => a.item.trim());
-  const inclusos = items("incluso");
-  const extras = items("extra");
-  const priorities = { extra: 0, indisponivel: 1, incluso: 2, desconhecido: 3 };
-  const replies = {
-    incluso: "Sim. Faz parte do serviço.",
-    extra: "É cobrado à parte.",
-    indisponivel: "Este serviço não oferece esse item.",
-    desconhecido: "",
+export function serviceTemplate(name: string, category: string | null) {
+  const kind = templateKind(name);
+  const fallback = /vitrifica|motor|chassi|tecnic/.test(normalized(name))
+    ? "outro"
+    : templateKind(category ?? "");
+  const key = kind === "outro" ? fallback : kind;
+  const { description, items, faq } = templates[key];
+  return {
+    description:
+      key === "lavagem" && /detalhad|complet/.test(normalized(name))
+        ? "Para quem quer uma limpeza mais cuidadosa do veículo."
+        : description,
+    faq,
+    items: items.map((item, i): Answer => ({
+      item,
+      estado: i === 0 ? "incluso" : "desconhecido",
+    })),
   };
-  const duvidas = [...known]
-    .sort((a, b) => priorities[a.estado] - priorities[b.estado])
-    .slice(0, 3)
-    .map((a) => ({
-      pergunta: `O serviço inclui ${a.item.trim().toLocaleLowerCase("pt-BR")}?`,
-      resposta: replies[a.estado],
-    }));
-  const group = inclusos.length ? inclusos : extras.length ? extras : items("indisponivel");
-  const prefix = inclusos.length
-    ? "Inclui"
-    : extras.length
-      ? "O serviço oferece à parte"
-      : "O serviço não oferece";
-  const listed = group
-    .slice(0, 2)
-    .map((s) => s.toLocaleLowerCase("pt-BR"))
-    .join(" e ");
-  const descricao = listed ? `${prefix} ${listed}.` : "";
-  return { descricao, vitrine_detalhes: { inclusos, extras, duvidas } };
+}
+
+export const itemKey = normalized;
+
+const oldReplies = [
+  "sim. faz parte do servico.",
+  "e cobrado a parte.",
+  "este servico nao oferece esse item.",
+];
+
+export function cleanShowcase(service: ShowcaseService) {
+  const details = cleanDetails(service.vitrine_detalhes);
+  // Hide only the canned questions produced by the old wizard, not custom explanations.
+  details.duvidas = details.duvidas.filter(
+    (faq) =>
+      !(
+        /^o servico inclui .+\?$/.test(normalized(faq.pergunta)) &&
+        oldReplies.includes(normalized(faq.resposta))
+      ),
+  );
+  const oldDescription = (
+    [
+      [details.inclusos, "Inclui"],
+      [details.extras, "O serviço oferece à parte"],
+    ] as const
+  ).some(
+    ([items, prefix]) =>
+      items.length > 0 &&
+      normalized(service.descricao ?? "") ===
+        normalized(prefix + " " + items.slice(0, 2).join(" e ") + "."),
+  );
+  return {
+    details,
+    description: oldDescription
+      ? serviceTemplate(service.nome, service.categoria).description
+      : (service.descricao ?? ""),
+  };
+}
+
+export function editableItems(form: ServiceForm): Answer[] {
+  const details = cleanDetails(form.vitrine_detalhes);
+  const items = new Map<string, Answer>();
+  for (const estado of ["incluso", "extra"] as const) {
+    for (const item of estado === "incluso" ? details.inclusos : details.extras) {
+      if (!items.has(itemKey(item))) items.set(itemKey(item), { item, estado });
+    }
+  }
+  // Published lists are authoritative; old drafts may still have unapplied choices.
+  for (const answer of form.respostas) {
+    const key = itemKey(answer.item);
+    const publicItem = answer.estado === "incluso" || answer.estado === "extra";
+    if (
+      (form.sugestao_pendente && answer.estado !== "desconhecido") ||
+      (!publicItem && !items.has(key))
+    ) {
+      items.set(key, answer);
+    }
+  }
+  return [...items.values()];
+}
+
+export function applyItems(items: Answer[], details: Details): Partial<ServiceForm> {
+  return {
+    respostas: items.filter(({ estado }) => estado === "indisponivel" || estado === "desconhecido"),
+    sugestao_pendente: false,
+    vitrine_detalhes: {
+      inclusos: items.filter(({ estado }) => estado === "incluso").map(({ item }) => item),
+      extras: items.filter(({ estado }) => estado === "extra").map(({ item }) => item),
+      duvidas: details.duvidas,
+    },
+  };
+}
+
+export function prepareEditorForm(form: ServiceForm): ServiceForm {
+  const { details, description } = cleanShowcase(form);
+  return { ...form, ...applyItems(editableItems(form), details), descricao: description };
 }
 
 export function cleanDetails(value: unknown): Details {

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { brl } from "@/lib/format";
 import {
-  cleanDetails,
+  cleanShowcase,
   priceForSize,
   sizeLabels,
   sizes,
@@ -55,7 +55,10 @@ export function ServiceCard({
   onChoose?: () => void;
 }) {
   const price = priceForSize(service, size);
-  const { inclusos, extras, duvidas } = cleanDetails(service.vitrine_detalhes);
+  const {
+    details: { inclusos, extras, duvidas },
+    description,
+  } = cleanShowcase(service);
   return (
     <article
       aria-label={service.nome || "Serviço"}
@@ -80,9 +83,9 @@ export function ServiceCard({
       <h3 className="break-words font-display text-lg font-semibold leading-tight">
         {service.nome}
       </h3>
-      {service.descricao?.trim() && (
+      {description.trim() && (
         <p className="whitespace-pre-line break-words text-sm text-muted-foreground">
-          {service.descricao}
+          {description}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

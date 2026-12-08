@@ -17,6 +17,7 @@ import {
 } from "@/lib/service-catalog.functions";
 import {
   newService,
+  prepareEditorForm,
   sizes,
   sizeLabels,
   type ServiceForm,
@@ -54,11 +55,20 @@ function CatalogEditor({ userId }: { userId: string }) {
   const [entry, setEntry] = useState(freshEntry);
   const [size, setSize] = useState<VehicleSize | null>(null);
   const editor = useRef<HTMLFormElement>(null);
+  const preview = useRef<HTMLDetailsElement>(null);
+  const description = useRef<HTMLDivElement>(null);
+  const showPreview = () => {
+    if (!preview.current) return;
+    preview.current.open = true;
+    preview.current.querySelector("summary")?.focus({ preventScroll: true });
+    preview.current.scrollIntoView({ block: "start" });
+  };
   const { form } = entry;
   const update = (fields: Partial<ServiceForm>) =>
     setEntry((e) => ({ ...e, form: { ...e.form, ...fields } }));
   const edit = (next: CatalogEntry) => {
-    setEntry(next);
+    setEntry({ ...next, form: prepareEditorForm(next.form) });
+    if (preview.current) preview.current.open = false;
     setSize(null);
     editor.current?.scrollIntoView({ block: "start" });
     editor.current
@@ -68,15 +78,22 @@ function CatalogEditor({ userId }: { userId: string }) {
   const mut = useMutation({
     mutationFn: (publicar: boolean) =>
       save({ data: { id: entry.id, revisao: entry.revisao, form, publicar } }),
-    onSuccess: async (_result, publicar) => {
+    onSuccess: async ({ revisao }, publicar) => {
+      if (!publicar) {
+        setEntry((current) => ({ ...current, revisao, pendente: true }));
+        showPreview();
+        toast.success("Rascunho salvo.");
+        await qc.invalidateQueries({ queryKey: ["catalogo-servicos", userId] });
+        return;
+      }
       setEntry(freshEntry());
       setSize(null);
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["catalogo-servicos"] }),
+        qc.invalidateQueries({ queryKey: ["catalogo-servicos", userId] }),
         qc.invalidateQueries({ queryKey: ["servicos"] }),
         qc.invalidateQueries({ queryKey: ["empresa-publica"] }),
       ]);
-      toast.success(publicar ? "Versão confirmada." : "Rascunho salvo.");
+      toast.success("Serviço salvo.");
     },
     onError: (e: Error) => {
       toast.error(e.message || "Erro ao salvar serviço");
@@ -261,7 +278,9 @@ function CatalogEditor({ userId }: { userId: string }) {
                   ))}
                 </div>
               </details>
-              <ServiceDescription form={form} update={update} />
+              <div ref={description} tabIndex={-1} className="scroll-mt-4">
+                <ServiceDescription key={entry.id} form={form} update={update} />
+              </div>
               <details className="space-y-3 rounded-lg border p-3">
                 <summary className="cursor-pointer text-sm font-semibold">
                   Foto, pontos e comissão
@@ -332,10 +351,21 @@ function CatalogEditor({ userId }: { userId: string }) {
                   Serviço ativo
                 </label>
               </div>
-              <details className="space-y-3 rounded-lg border p-3">
+              <details ref={preview} className="space-y-3 scroll-mt-4 rounded-lg border p-3">
                 <summary className="cursor-pointer text-sm font-semibold">
                   Prévia do agendamento
                 </summary>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    description.current?.focus({ preventScroll: true });
+                    description.current?.scrollIntoView({ block: "start" });
+                  }}
+                >
+                  Voltar a editar a descrição
+                </Button>
                 <VehicleSizeField value={size} onChange={setSize} />
                 <div style={bookingThemeStyle(branding.data ?? DEFAULT_BOOKING_BRANDING)}>
                   <ServiceCard
@@ -353,9 +383,6 @@ function CatalogEditor({ userId }: { userId: string }) {
                 )}
               </details>
               <div className="grid gap-2">
-                <Button type="submit" variant="outline" disabled={!form.nome.trim()}>
-                  Salvar como rascunho
-                </Button>
                 <Button
                   type="button"
                   disabled={
@@ -368,7 +395,7 @@ function CatalogEditor({ userId }: { userId: string }) {
                     if (editor.current?.reportValidity()) mut.mutate(true);
                   }}
                 >
-                  Confirmar versão
+                  Salvar serviço
                 </Button>
               </div>
             </fieldset>
