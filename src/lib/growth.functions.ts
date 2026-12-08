@@ -20,7 +20,7 @@ export const getGrowthPreview = createServerFn({ method: "GET" })
     if (preview.growthReady && preview.tier === "free") {
       trackGrowthEvent("growth_ready", ownerId, { score: preview.readinessScore });
     }
-    return preview;
+    return { ...preview, trialElegivel: preview.trialElegivel && (role === "owner" || role === "admin") };
   });
 
 /**
