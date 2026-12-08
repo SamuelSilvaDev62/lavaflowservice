@@ -13,10 +13,10 @@ export function countOperationStages(rows: ReadonlyArray<{ status?: string | nul
 
 /** Appointment prices only: OS may represent the SAME work and must not be added again. */
 export function appointmentForecast(
-  rows: ReadonlyArray<{ status?: string | null; servicos?: { preco_padrao?: number | null } | null; taxa_leva_traz?: number | null }>
+  rows: ReadonlyArray<{ status?: string | null; preco_reservado?: number | null; servicos?: { preco_padrao?: number | null } | null; taxa_leva_traz?: number | null }>
 ) {
   const inactive = new Set(["concluido", "cancelado", "nao_compareceu"]);
   return Math.round(rows.filter(row => !inactive.has(row.status ?? ""))
-    .reduce((total, row) => total + Math.max(0, Number(row.servicos?.preco_padrao) || 0) +
+    .reduce((total, row) => total + Math.max(0, Number(row.preco_reservado ?? row.servicos?.preco_padrao) || 0) +
       Math.max(0, Number(row.taxa_leva_traz) || 0), 0) * 100) / 100;
 }

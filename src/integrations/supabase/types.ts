@@ -91,6 +91,8 @@ export type Database = {
           status: Database["public"]["Enums"]["agendamento_status"]
           taxa_leva_traz: number
           veiculo_id: string | null
+          porte_veiculo: string | null
+          preco_reservado: number | null
         }
         Insert: {
           cancelado_em?: string | null
@@ -117,6 +119,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["agendamento_status"]
           taxa_leva_traz?: number
           veiculo_id?: string | null
+          porte_veiculo?: string | null
+          preco_reservado?: number | null
         }
         Update: {
           cancelado_em?: string | null
@@ -143,6 +147,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["agendamento_status"]
           taxa_leva_traz?: number
           veiculo_id?: string | null
+          porte_veiculo?: string | null
+          preco_reservado?: number | null
         }
         Relationships: [
           {
@@ -1539,6 +1545,12 @@ export type Database = {
         }
         Relationships: []
       }
+      servico_vitrine_edicoes: {
+        Row: { id: string; owner_id: string; servico_id: string | null; revisao: number; rascunho: Json | null; respostas_publicadas: Json }
+        Insert: { id: string; owner_id: string; servico_id?: string | null; revisao?: number; rascunho?: Json | null; respostas_publicadas?: Json }
+        Update: { id?: string; owner_id?: string; servico_id?: string | null; revisao?: number; rascunho?: Json | null; respostas_publicadas?: Json }
+        Relationships: [{ foreignKeyName: "servico_vitrine_edicoes_servico_id_fkey"; columns: ["servico_id"]; isOneToOne: true; referencedRelation: "servicos"; referencedColumns: ["id"] }]
+      }
       servicos: {
         Row: {
           ativo: boolean
@@ -1553,6 +1565,10 @@ export type Database = {
           owner_id: string
           pontos_gerados: number
           preco_padrao: number
+          preco_pequeno: number | null
+          preco_medio: number | null
+          preco_grande: number | null
+          vitrine_detalhes: Json | null
           tempo_estimado_min: number
         }
         Insert: {
@@ -1568,6 +1584,10 @@ export type Database = {
           owner_id: string
           pontos_gerados?: number
           preco_padrao?: number
+          preco_pequeno?: number | null
+          preco_medio?: number | null
+          preco_grande?: number | null
+          vitrine_detalhes?: Json | null
           tempo_estimado_min?: number
         }
         Update: {
@@ -1583,6 +1603,10 @@ export type Database = {
           owner_id?: string
           pontos_gerados?: number
           preco_padrao?: number
+          preco_pequeno?: number | null
+          preco_medio?: number | null
+          preco_grande?: number | null
+          vitrine_detalhes?: Json | null
           tempo_estimado_min?: number
         }
         Relationships: []
@@ -1972,9 +1996,17 @@ export type Database = {
           id: string
           nome: string
           pontos_gerados: number
+          preco_pequeno: number | null
+          preco_medio: number | null
+          preco_grande: number | null
+          vitrine_detalhes: Json | null
           preco_padrao: number
           tempo_estimado_min: number
         }[]
+      }
+      salvar_vitrine_servico: {
+        Args: { p_id: string; p_revisao: number; p_publicar: boolean; p_form: Json }
+        Returns: number
       }
       has_any_role: {
         Args: {

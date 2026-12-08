@@ -161,7 +161,7 @@ function NewOrder({ services, employees }: { services: { id: string; nome: strin
   const create = useServerFn(createOrdem);
   const clientsFn = useServerFn(listCustomerOptions);
   const qc = useQueryClient();
-  
+
   const mut = useMutation({ mutationFn: () => create({ data: { ...form, servico_id: form.servico_id || null, funcionario_id: form.funcionario_id || null, valor: Number(form.valor) } }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["ordens"] }); qc.invalidateQueries({ queryKey: ["fila"] }); setOpen(false); toast.success("OS criada"); setForm({ cliente_id: "", servico_id: "", funcionario_id: "", valor: 0 }); },
     onError: (e) => toast.error(e.message || "Falha ao criar OS"),
