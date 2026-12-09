@@ -2899,8 +2899,10 @@ async function aplicarAcaoEquipe(
   itens: Database["public"]["Tables"]["os_checklists"]["Row"]["itens"] | null = null, observacoes?: string,
 ) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // A função PostgreSQL aceita NULL; a tipagem gerada não representa argumentos anuláveis.
+  const observacaoBanco = (observacoes ?? null) as unknown as string;
   const { data, error } = await supabaseAdmin.rpc("executar_acao_equipe", {
-    p_token_hash: await tokenHash(token), p_ordem: ordemId, p_acao: acao, p_itens: itens, p_obs: observacoes ?? null,
+    p_token_hash: await tokenHash(token), p_ordem: ordemId, p_acao: acao, p_itens: itens, p_obs: observacaoBanco,
   });
   if (error) throw new Error(["42501", "23514", "22023"].includes(error.code) ? error.message : "Não foi possível atualizar o atendimento.");
   const result = data as { ownerId: string; funcionarioId: string; checklistId: string | null } | null;
