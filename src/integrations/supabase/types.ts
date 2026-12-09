@@ -898,6 +898,7 @@ export type Database = {
           perm_ver_apenas_atribuidos: boolean
           perm_ver_todos_veiculos: boolean
           pin_digits: number
+          pin_configurado: boolean
           pin_failed_attempts: number
           pin_hash: string | null
           pin_locked_until: string | null
@@ -2031,6 +2032,10 @@ export type Database = {
       }
     }
     Functions: {
+      executar_acao_equipe: {
+        Args: { p_token_hash: string; p_ordem: string; p_acao: string; p_itens: Json | null; p_obs: string | null }
+        Returns: Json
+      }
       booking_references_valid: {
         Args: {
           p_cliente_id: string

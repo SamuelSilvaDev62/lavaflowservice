@@ -39,9 +39,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        # package.json is currently ahead of the committed lockfile. We validate
-        # the declared dependency graph without mutating/depending on that stale lock.
-        run: npm install --package-lock=false --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Business rules regression tests
         run: node --experimental-strip-types --test tests/*.test.mjs
@@ -62,6 +60,7 @@ jobs:
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           python3 tests/service-showcase-postgres.test.py
+          python3 tests/pilot-security-postgres.test.py
 
       - name: Typecheck
         run: npx tsc --noEmit
