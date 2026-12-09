@@ -1,3 +1,9 @@
+# E-mails do portal
+- [x] Preparar mensagens de cadastro, PIN e confirmação de e-mail com identidade LavaFlow.
+- [x] Incluir mensagem de redefinição de senha e preservar os seis tipos de e-mail de acesso.
+- [x] Validar nove prévias em 360px e proteção de acesso sem enviar e-mails reais; manter o portal OTP pendente de implementação.
+- [ ] Ativar mensagens personalizadas no app publicado — aguardando publicação autorizada; PIN do portal e telas de redefinição continuam fora desta entrega de mensagens.
+
 # Piloto em negócios reais (etapas 1–6)
 - [x] Checklist de 7 etapas reais, teste de link e prontidão da página pública.
 - [x] Reserva → OS leva direto à Fila; entrega lembra convite de avaliação; WhatsApp sempre manual e explícito.
