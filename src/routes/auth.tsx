@@ -1,4 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { requestPilotAccess } from "@/lib/pilot-access.functions";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -12,6 +14,8 @@ import { Car, TrendingUp, Sparkles, Users } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { acesso?: "solicitar" } =>
+    search.acesso === "solicitar" ? { acesso: "solicitar" } : {},
   component: AuthPage,
 });
 
@@ -20,7 +24,7 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [nome, setNome] = useState("");
+  const { acesso } = Route.useSearch();
   const [showForgot, setShowForgot] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
@@ -33,7 +37,7 @@ function AuthPage() {
   async function signInGoogle() {
     setLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
-    if (result.error) { toast.error("Falha ao entrar com Google"); setLoading(false); return; }
+    if (result.error) { toast.error("Não foi possível entrar com Google. Se ainda não tem conta, solicite acesso ao piloto."); setLoading(false); return; }
     if (!result.redirected) navigate({ to: "/dashboard", replace: true });
   }
 
@@ -58,19 +62,6 @@ function AuthPage() {
     toast.success("Verifique seu e-mail para redefinir a senha.");
   }
 
-  async function signUpEmail(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email, password,
-      options: { emailRedirectTo: window.location.origin + "/dashboard", data: { nome } },
-    });
-    setLoading(false);
-    if (error) return toast.error(error.message);
-    toast.success("Conta criada! Entrando...");
-    navigate({ to: "/dashboard", replace: true });
-  }
-
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       {/* Lado esquerdo — pitch */}
@@ -86,8 +77,8 @@ function AuthPage() {
             O sistema que aumenta o faturamento do seu lava-rápido.
           </h1>
           <p className="text-primary-foreground/85 text-lg">
-            Comece no <strong>LavaFlow Free</strong>: clientes, agenda, ordens de serviço, fila e equipe.
-            Grátis para sempre, sem cartão.
+            Organize clientes, agenda, ordens de serviço, fila e equipe em um só lugar.
+            As novas lojas entram no piloto por convite.
           </p>
           <ul className="space-y-3 text-sm">
             <li className="flex gap-3"><Users className="h-5 w-5 shrink-0" /> Free organiza sua operação do dia</li>
@@ -118,10 +109,10 @@ function AuthPage() {
 
             <div className="relative my-4"><div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div><div className="relative flex justify-center text-xs"><span className="bg-card px-2 text-muted-foreground">ou com email</span></div></div>
 
-            <Tabs defaultValue="signin" onValueChange={(value) => { if (value !== "signin") { setShowForgot(false); setResetSent(false); } }}>
+            <Tabs defaultValue={acesso === "solicitar" ? "request" : "signin"} onValueChange={(value) => { if (value !== "signin") { setShowForgot(false); setResetSent(false); } }}>
               <TabsList className="grid grid-cols-2 mb-4">
                 <TabsTrigger value="signin">Entrar</TabsTrigger>
-                <TabsTrigger value="signup">Criar conta</TabsTrigger>
+                <TabsTrigger value="request">Solicitar acesso</TabsTrigger>
               </TabsList>
               <TabsContent value="signin">
                 {showForgot ? (
@@ -163,19 +154,8 @@ function AuthPage() {
                   </form>
                 )}
               </TabsContent>
-              <TabsContent value="signup">
-                <div className="mb-4 rounded-xl border bg-muted/40 p-3">
-                  <p className="text-sm font-semibold">Comece no LavaFlow Free.</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Grátis para sempre, sem cartão. O Growth é uma evolução opcional e não é ativado no cadastro.
-                  </p>
-                </div>
-                <form onSubmit={signUpEmail} className="space-y-3">
-                  <div><Label>Nome</Label><Input required value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-                  <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-                  <div><Label>Senha</Label><Input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-                  <Button type="submit" disabled={loading} className="w-full">Criar conta grátis</Button>
-                </form>
+              <TabsContent value="request">
+                <PilotAccessForm />
               </TabsContent>
             </Tabs>
           </CardContent>
@@ -183,5 +163,45 @@ function AuthPage() {
         <Link to="/lp" className="text-xs text-muted-foreground mt-6 hover:underline">← Voltar</Link>
       </div>
     </div>
+  );
+}
+
+
+function PilotAccessForm() {
+  const submitRequest = useServerFn(requestPilotAccess);
+  const [request, setRequest] = useState({ name: "", shop: "", email: "" });
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (sending || sent) return;
+    setSending(true);
+    try {
+      await submitRequest({ data: request });
+      setRequest({ name: "", shop: "", email: "" });
+      setSent(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível enviar agora. Tente novamente.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (sent) return (
+    <div role="status" className="rounded-xl border bg-muted/40 p-4">
+      <p className="text-sm font-semibold">Solicitação recebida.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Se sua loja for selecionada, você recebe um convite por e-mail. Ainda não há uma conta nova.</p>
+    </div>
+  );
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <p className="text-sm text-muted-foreground">Conte pra gente quem você é. As novas lojas entram no piloto por convite.</p>
+      <div className="space-y-1"><Label htmlFor="pilot-name">Seu nome</Label><Input id="pilot-name" autoComplete="name" required minLength={2} maxLength={80} value={request.name} onChange={e => setRequest(prev => ({ ...prev, name: e.target.value }))} /></div>
+      <div className="space-y-1"><Label htmlFor="pilot-shop">Nome do estabelecimento</Label><Input id="pilot-shop" autoComplete="organization" required minLength={2} maxLength={100} value={request.shop} onChange={e => setRequest(prev => ({ ...prev, shop: e.target.value }))} /></div>
+      <div className="space-y-1"><Label htmlFor="pilot-email">Seu e-mail</Label><Input id="pilot-email" type="email" autoComplete="email" required maxLength={254} value={request.email} onChange={e => setRequest(prev => ({ ...prev, email: e.target.value }))} /></div>
+      <p className="text-xs text-muted-foreground">Usamos esses dados para avaliar sua participação e, se aprovada, enviar o convite. Não precisamos de senha agora.</p>
+      <Button type="submit" disabled={sending} className="w-full">{sending ? "Enviando…" : "Enviar solicitação"}</Button>
+    </form>
   );
 }

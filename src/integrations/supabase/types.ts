@@ -1363,6 +1363,37 @@ export type Database = {
           },
         ]
       }
+      pilot_access_requests: {
+        Row: {
+          id: string
+          email: string
+          name: string
+          shop: string
+          created_at: string
+          invited_at: string | null
+          invited_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          email: string
+          name: string
+          shop: string
+          created_at?: string
+          invited_at?: string | null
+          invited_by?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string
+          name?: string
+          shop?: string
+          created_at?: string
+          invited_at?: string | null
+          invited_by?: string | null
+        }
+        Relationships: []
+      }
       pilot_feedback: {
         Row: {
           created_at: string
@@ -2064,7 +2095,7 @@ export type Database = {
         Args: {
           p_acao: string
           p_itens: Json
-          p_obs: string
+          p_obs: string | null
           p_ordem: string
           p_token_hash: string
         }

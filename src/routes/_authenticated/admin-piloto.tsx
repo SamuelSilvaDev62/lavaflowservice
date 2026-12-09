@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPilotAdmin } from "@/lib/pilot.functions";
+import { PilotAccessInbox } from "@/components/pilot-access-inbox";
 import { dateTimeBr } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin-piloto")({
@@ -54,6 +55,8 @@ function AdminPiloto() {
           </div>
         </CardContent>
       </Card>
+
+      <PilotAccessInbox />
 
       <section aria-label="Estabelecimentos" className="grid gap-3 md:grid-cols-2">
         {data.tenants.length === 0 && <p className="text-sm text-muted-foreground">Nenhum estabelecimento real ainda.</p>}
