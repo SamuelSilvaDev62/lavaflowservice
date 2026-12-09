@@ -137,7 +137,7 @@ function Page() {
   const canVerComissoes = data?.canVerComissoes ?? false;
   const periodoInicio = data?.periodo.inicio ?? firstOfMonthIso();
   const periodoFim = data?.periodo.fim ?? todayIso();
-  const equipeSlug = data?.empresa?.slug;
+  const equipeSlug = data?.empresa?.public_alias ?? data?.empresa?.slug;
   const equipeLink = getTeamPortalLinks(equipeSlug);
   const equipeUrl = equipeLink?.shareUrl ?? "";
   const colaboradoresFiltrados = colaboradores.filter((c: any) => {

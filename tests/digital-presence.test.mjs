@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { bookingChannel, googleBookingUrl, googleMetrics, isGoogleReference, presenceChecklist, reviewInvitation } from '../src/lib/digital-presence.ts';
 
 test('link público de agendamento identifica origem Google', () => {
-  assert.equal(googleBookingUrl('lava-teste'), 'https://lavaflowservice.lovable.app/agendar/lava-teste?utm_source=google&utm_medium=organic&utm_campaign=perfil_empresa');
+  assert.equal(googleBookingUrl('lava-teste'), 'https://lavaflow.dev/agenda/lava-teste?utm_source=google&utm_medium=organic&utm_campaign=perfil_empresa');
   assert.equal(bookingChannel('google'), 'google');
   assert.equal(bookingChannel('facebook'), 'publico');
 });

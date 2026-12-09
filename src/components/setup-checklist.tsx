@@ -1,3 +1,4 @@
+import { getBookingPublicLinks } from "@/lib/booking-public-links";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -26,7 +27,8 @@ export function SetupChecklist() {
   const completed = steps.filter((s) => s.done).length;
   if (completed === steps.length) return null;
   const pct = Math.round((completed / steps.length) * 100);
-  const url = slug && typeof window !== "undefined" ? `${window.location.origin}/agendar/${encodeURIComponent(slug)}` : null;
+  const bookingLink = getBookingPublicLinks(slug);
+  const url = bookingLink?.shareUrl;
 
   async function copyLink() {
     if (!url) return;
@@ -58,7 +60,7 @@ export function SetupChecklist() {
           ))}
         </ul>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <Button variant="outline" className="min-h-11" disabled={!url} onClick={() => { setTested(true); if (url) window.open(url, "_blank", "noopener"); }}>
+          <Button variant="outline" className="min-h-11" disabled={!url} onClick={() => { setTested(true); if (bookingLink) window.open(bookingLink.path, "_blank", "noopener"); }}>
             <ExternalLink className="mr-2 h-4 w-4" /> Testar meu link
           </Button>
           <Button className="min-h-11" disabled={!url || copy.isPending} onClick={copyLink}>

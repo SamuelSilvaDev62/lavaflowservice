@@ -1,3 +1,4 @@
+import { getBookingPublicLinks } from "@/lib/booking-public-links";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -447,7 +448,9 @@ function EmpresaTab() {
       instagram: f.instagram.trim() || null,
     } }),
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["empresa"] });
+      await Promise.all(["empresa", "equipe-painel", "pilot-readiness", "digital-presence"].map(
+        (key) => qc.invalidateQueries({ queryKey: [key] }),
+      ));
       setEditing(false);
       toast.success("Informações do estabelecimento atualizadas.");
     },
@@ -455,8 +458,8 @@ function EmpresaTab() {
   });
 
   const empresa = data?.empresa;
-  const slug = empresa?.slug;
-  const publicPath = slug ? "/agendar/" + encodeURIComponent(slug) : null;
+  const publicLink = getBookingPublicLinks(empresa?.public_alias ?? empresa?.slug);
+  const publicPath = publicLink?.path;
   const mapUrl = googleMapsDirectionsUrl(empresa?.endereco);
   const instagramHandle = String(empresa?.instagram ?? "").replace(/^@/, "").trim();
   const instagramUrl = /^[A-Za-z0-9._]{1,30}$/.test(instagramHandle)
@@ -469,9 +472,9 @@ function EmpresaTab() {
   const displayName = empresa?.nome_fantasia || "Meu estabelecimento";
 
   async function copyPublicLink() {
-    if (!publicPath || typeof window === "undefined") return;
+    if (!publicLink) return;
     try {
-      await navigator.clipboard.writeText(new URL(publicPath, window.location.origin).href);
+      await navigator.clipboard.writeText(publicLink.shareUrl);
       toast.success("Link de agendamento copiado.");
     } catch {
       toast.error("Não foi possível copiar. Abra a página e copie o endereço.");

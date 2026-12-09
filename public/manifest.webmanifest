@@ -2,6 +2,7 @@
   "name": "LavaFlow — Gestão de Lava-Rápido",
   "short_name": "LavaFlow",
   "description": "Plataforma de crescimento para lava-rápidos: recupere clientes, crie receita recorrente e tome decisões com dados.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

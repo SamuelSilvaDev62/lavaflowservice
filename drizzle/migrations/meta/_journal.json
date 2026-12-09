@@ -64,6 +64,27 @@
       "when": 1796749802969,
       "tag": "0008_pilot_feedback_and_platform_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796749803969,
+      "tag": "0009_pilot_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796749804969,
+      "tag": "0010_pilot_pin_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796843150000,
+      "tag": "0011_friendly_public_links",
+      "breakpoints": true
     }
   ]
 }

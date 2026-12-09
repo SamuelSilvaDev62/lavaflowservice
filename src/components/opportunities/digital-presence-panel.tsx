@@ -81,7 +81,7 @@ export function DigitalPresencePanel() {
         </Button>
       </section>
     );
-  const bookingUrl = googleBookingUrl(data.empresa?.slug);
+  const bookingUrl = googleBookingUrl(data.empresa?.public_alias ?? data.empresa?.slug);
   const name = data.empresa?.nome_fantasia ?? "nosso estabelecimento";
   const invitation =
     data.reviewUrl && isGoogleReference(data.reviewUrl)

@@ -10,7 +10,7 @@ export const getPilotReadiness = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { ownerId } = await resolveOwnerScope(context.supabase, context.userId);
     const { input } = await loadReadiness(context.supabase, ownerId);
-    return { steps: readinessSteps(input), linkProblems: bookingLinkProblems(input), slug: input.empresa?.slug ?? null };
+    return { steps: readinessSteps(input), linkProblems: bookingLinkProblems(input), slug: input.empresa?.public_alias ?? input.empresa?.slug ?? null };
   });
 
 export const markBookingLinkCopied = createServerFn({ method: "POST" })
