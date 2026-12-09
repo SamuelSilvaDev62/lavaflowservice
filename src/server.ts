@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { boundedAppRequest } from "./lib/request-body-limit";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import serviceWorkerScript from "../public/sw.js?raw";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -41,6 +42,21 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // Some hosts forward static files to the app instead of serving public/.
+      // Serve the same source as the static file, even on those hosts.
+      if (
+        (request.method === "GET" || request.method === "HEAD") &&
+        new URL(request.url).pathname === "/sw.js"
+      ) {
+        return new Response(request.method === "HEAD" ? null : serviceWorkerScript, {
+          headers: {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Cache-Control": "no-cache",
+            "Service-Worker-Allowed": "/",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
       const input = await boundedAppRequest(request);
       if (!input) return new Response("Solicitação muito grande.", { status: 413 });
       const handler = await getServerEntry();

@@ -5,7 +5,6 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { VitePWA } from "vite-plugin-pwa";
 import { loadEnv } from "vite";
 import { resolve } from "node:path";
 
@@ -37,43 +36,6 @@ export default defineConfig({
           Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
         },
       },
-      VitePWA({
-        registerType: "autoUpdate",
-        injectRegister: null,
-        filename: "sw.js",
-        outDir: ".output/public", // Nitro deploys this directory, not Vite’s default dist.
-        devOptions: { enabled: false },
-        manifest: false, // we ship our own /public/manifest.webmanifest
-        workbox: {
-          // HTML is never precached or cached at runtime: navigations always hit
-          // the network so a deploy is picked up on the first open.
-          globPatterns: [],
-          inlineWorkboxRuntime: true,
-          navigateFallback: null,
-          cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
-          runtimeCaching: [
-            {
-              urlPattern: ({ url, sameOrigin }) =>
-                sameOrigin && /\.(?:js|css|woff2|png|jpg|jpeg|svg|webp|ico)$/.test(url.pathname),
-              handler: "CacheFirst",
-              options: {
-                cacheName: "static-assets",
-                expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
-              handler: "CacheFirst",
-              options: {
-                cacheName: "gstatic-fonts",
-                expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              },
-            },
-          ],
-        },
-      }),
     ],
   },
 });
