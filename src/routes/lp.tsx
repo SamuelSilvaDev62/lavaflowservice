@@ -82,7 +82,7 @@ function Nav() {
         </nav>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/auth">Entrar</Link></Button>
-          <Button asChild size="sm" className="shadow-sm"><a href="/auth">Começar grátis<ArrowRight className="h-3.5 w-3.5 ml-1" /></a></Button>
+          <Button asChild size="sm" className="shadow-sm"><a href="/auth?acesso=solicitar">Solicitar acesso<ArrowRight className="h-3.5 w-3.5 ml-1" /></a></Button>
         </div>
       </div>
     </header>
@@ -113,7 +113,7 @@ function Hero() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="shadow-lg shadow-primary/30">
-              <a href="/auth">Começar grátis <ArrowRight className="h-4 w-4 ml-1" /></a>
+              <a href="/auth?acesso=solicitar">Solicitar acesso <ArrowRight className="h-4 w-4 ml-1" /></a>
             </Button>
             <Button asChild size="lg" variant="outline">
               <a href="#beneficios">Conhecer o Sistema</a>
@@ -488,7 +488,7 @@ function Pricing() {
                 {p.f.map((f) => (<li key={f} className="flex items-start gap-2 text-sm"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />{f}</li>))}
               </ul>
               <Button asChild className="mt-6 w-full" variant={p.hl ? "default" : "outline"}>
-                <a href="/auth">{p.hl ? "Começar grátis e liberar o Growth depois" : "Começar grátis"}</a>
+                <a href="/auth?acesso=solicitar">Solicitar acesso ao piloto</a>
               </Button>
             </CardContent>
           </Card>
@@ -539,7 +539,7 @@ function FinalCta() {
           <p className="mt-4 opacity-90 max-w-xl mx-auto">Comece grátis no LavaFlow Free. Sem cartão, sem contrato — em poucos minutos seu lava-rápido está digital.</p>
           <div className="mt-8 flex flex-wrap gap-3 justify-center">
             <Button asChild size="lg" variant="secondary" className="shadow-lg">
-              <Link to="/auth">Criar conta grátis <ArrowRight className="h-4 w-4 ml-1" /></Link>
+              <Link to="/auth" search={{ acesso: "solicitar" }}>Solicitar acesso <ArrowRight className="h-4 w-4 ml-1" /></Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10">
               <a href="https://www.instagram.com/lavaflowservice/" target="_blank" rel="noreferrer"><Instagram className="h-4 w-4 mr-1" />Instagram do LavaFlow</a>

@@ -78,6 +78,13 @@
       "when": 1796749804969,
       "tag": "0010_pilot_pin_private",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796840570468,
+      "tag": "0011_pilot_access_requests",
+      "breakpoints": true
     }
   ]
 }
