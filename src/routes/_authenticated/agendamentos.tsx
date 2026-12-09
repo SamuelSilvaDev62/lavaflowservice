@@ -633,6 +633,7 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
   const canCreate = canAny(role, OPERACIONAL);
   const [quickCreate, setQuickCreate] = useState(false);
   const [createdCustomer, setCreatedCustomer] = useState<RegisteredCustomer | null>(null);
+  const [searchedCustomer, setSearchedCustomer] = useState<RegisteredCustomer | null>(null);
   const guard = useRef(submissionGuard());
   const sv = useServerFn(listServicos);
   const dispFn = useServerFn(getColaboradoresDisponiveis);
@@ -680,7 +681,7 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
   const colaboradores = disponiveis?.colaboradores ?? [];
   const semColaboradorDisponivel = colaboradores.length > 0 && colaboradores.every((x: any) => !x.disponivel);
   const customerOptions: RegisteredCustomer[] = [];
-  for (const customer of [createdCustomer, initialCustomer?.cliente]) {
+  for (const customer of [searchedCustomer, createdCustomer, initialCustomer?.cliente]) {
     if (customer && !customerOptions.some(c => c.id === customer.id)) customerOptions.push(customer);
   }
   const selectedCustomer = customerOptions.find(c => c.id === f.cliente_id);
@@ -699,8 +700,11 @@ function NovoAgendamentoForm({ onClose, defaultDate, initialCustomerId }: { onCl
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-1 sm:px-5">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2"><Label>Cliente</Label><Button type="button" variant="ghost" className="min-h-11" disabled={!canCreate || mut.isPending} onClick={() => setQuickCreate(true)}><Plus className="mr-1 h-4 w-4" /> Novo cliente</Button></div>
-        <CustomerCombobox customers={customerOptions} onSearch={(query) => cli({ data: { query } })} value={f.cliente_id} onValueChange={v => setF(prev => ({ ...prev, cliente_id: v }))} disabled={!canCreate || mut.isPending} />
-        {(initialCustomerError || (initialCustomer && !initialCustomer.cliente)) && <p role="alert" className="text-sm text-destructive">Não foi possível selecionar o cliente. Pesquise um cadastro da sua empresa.</p>}
+        <CustomerCombobox customers={customerOptions} onSearch={(query) => cli({ data: { query } })} value={f.cliente_id} onValueChange={(id, customer) => {
+          setSearchedCustomer(customer);
+          setF(prev => ({ ...prev, cliente_id: id }));
+        }} disabled={!canCreate || mut.isPending} />
+        {f.cliente_id === initialCustomerId && (initialCustomerError || (initialCustomer && !initialCustomer.cliente)) && <p role="alert" className="text-sm text-destructive">Não foi possível selecionar o cliente. Pesquise um cadastro da sua empresa.</p>}
       </div>
       <div className="space-y-2"><Label>Serviço</Label>
         <Select value={f.servico_id} onValueChange={(v) => setF({ ...f, servico_id: v, funcionario_id: "" })}>

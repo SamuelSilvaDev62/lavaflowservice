@@ -8,7 +8,7 @@ type Props = {
   id?: string;
   customers?: RegisteredCustomer[];
   value: string;
-  onValueChange: (id: string) => void;
+  onValueChange: (id: string, customer: RegisteredCustomer) => void;
   onSearch: (query: string) => Promise<{ clientes: RegisteredCustomer[] }>;
   disabled?: boolean;
 };
@@ -58,7 +58,7 @@ export function CustomerCombobox({ id, customers = [], value, onValueChange, onS
         <div className="max-h-[min(30dvh,15rem)] overflow-y-auto overscroll-contain" role="group" aria-label="Resultados da pesquisa">
           {results.map(c => <button key={c.id} type="button" aria-pressed={value === c.id}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left hover:bg-accent focus-visible:outline-primary"
-            onClick={() => { setSelectedCustomer(c); onValueChange(c.id); close(); }}>
+            onClick={() => { setSelectedCustomer(c); onValueChange(c.id, c); close(); }}>
             <span className="min-w-0"><span className="block truncate text-sm font-medium">{c.nome}</span>
               {c.telefone && <span className="block text-xs text-muted-foreground">{c.telefone}</span>}</span>
             {value === c.id && <Check className="h-4 w-4 shrink-0" />}
