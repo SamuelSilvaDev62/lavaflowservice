@@ -4140,7 +4140,7 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
       preco_reservado: data.servico_id ? data.preco_exibido ?? null : null,
       observacoes: data.veiculo ? `Veículo: ${data.veiculo}. ${data.observacoes ?? ""}`.trim() : data.observacoes ?? null,
       origem: data.origem,
-    }).select("preco_reservado").single();
+    }).select("id, preco_reservado, data_agendada, hora_agendada, status").single();
     if (e2) throw new Error(e2.message);
     await supabaseAdmin.from("public_page_events").insert({
       owner_id,
@@ -4148,6 +4148,14 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
       evento: "solicitacao_agendamento",
       metadata: { servico_id: data.servico_id ?? null, data: data.data, hora: data.hora, origem: data.origem },
     } as any);
+    if (process.env.PUSH_PILOT_OWNER_IDS) {
+      try {
+        const { notifyOwnerOfPublicBooking } = await import("./booking-alerts.server");
+        await notifyOwnerOfPublicBooking(owner_id, reserva);
+      } catch {
+        // Delivery can fail independently; the reservation is already saved.
+      }
+    }
     return { ok: true, preco_reservado: reserva.preco_reservado };
   });
 

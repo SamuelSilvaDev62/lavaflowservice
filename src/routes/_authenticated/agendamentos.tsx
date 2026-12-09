@@ -1,10 +1,13 @@
+import { BookingAlertPanel } from "@/components/booking/booking-alert-panel";
+import { BOOKING_ALERT_QUERY_KEY } from "@/lib/booking-alerts";
+import { markBookingAlertSeen } from "@/lib/booking-alerts.functions";
 import { getBookingPublicLinks } from "@/lib/booking-public-links";
 import { CustomerCombobox } from "@/components/customer-combobox";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { CustomerRegistrationForm } from "@/components/customer-registration-form";
 import { submissionGuard, type RegisteredCustomer } from "@/lib/customer-registration";
 import { useRole } from "@/hooks/use-role";
@@ -43,7 +46,12 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/agendamentos")({
   component: Page,
-  validateSearch: z.object({ criar: z.literal(true).optional().catch(undefined), cliente_id: z.string().uuid().optional().catch(undefined) }),
+  validateSearch: z.object({
+    criar: z.literal(true).optional().catch(undefined),
+    cliente_id: z.string().uuid().optional().catch(undefined),
+    aviso: z.string().uuid().optional().catch(undefined),
+    dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => Number.isFinite(Date.parse(v + "T00:00:00Z"))).optional().catch(undefined),
+  }),
   head: () => ({ meta: [
     { title: "Agendamentos | LavaFlow" },
     { name: "description", content: "Agenda e reservas do seu estabelecimento no LavaFlow." },
@@ -120,15 +128,18 @@ function estimatedValue(items: any[]) {
 }
 
 function Page() {
-  const [date, setDate] = useState(todayIso());
-  const open = Route.useSearch().criar === true;
-  const initialCustomerId = Route.useSearch().cliente_id ?? "";
+  const search = Route.useSearch();
+  const { aviso, dia } = search;
+  const [date, setDate] = useState(dia ?? todayIso());
+  const open = search.criar === true;
+  const initialCustomerId = search.cliente_id ?? "";
   const navigate = Route.useNavigate();
   const setOpen = (next: boolean) => {
     void navigate({ search: { criar: next ? true : undefined, ...(next && initialCustomerId ? { cliente_id: initialCustomerId } : {}) }, replace: true, resetScroll: false });
   };
   const [linkOpen, setLinkOpen] = useState(false);
   const [levaOnly, setLevaOnly] = useState(false);
+  const [tab, setTab] = useState("agenda");
   const isMobile = useIsMobile();
   const dayStrip = useMemo(() => buildDayStrip(date), [date]);
   const todayStr = todayIso();
@@ -149,6 +160,29 @@ function Page() {
   });
   const { data: st } = useQuery({ queryKey: ["agendamento-stats"], queryFn: () => stats() });
   const { data: empresa } = useQuery({ queryKey: ["empresa"], queryFn: () => emp() });
+
+  const markSeen = useServerFn(markBookingAlertSeen);
+  const alertClient = useQueryClient();
+  const handledAlert = useRef<string | undefined>(undefined);
+  const targetFound = !!aviso && !!ag?.agendamentos.some((item) => item.id === aviso);
+  useEffect(() => {
+    if (!aviso || !dia) return;
+    setDate(dia);
+    setLevaOnly(false);
+    setTab("agenda");
+    handledAlert.current = undefined;
+  }, [aviso, dia]);
+  useEffect(() => {
+    if (tab !== "agenda" || !aviso || date !== dia || !targetFound || handledAlert.current === aviso) return;
+    const target = document.getElementById(`reserva-${aviso}`);
+    if (!target) return;
+    handledAlert.current = aviso;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+    void markSeen({ data: { id: aviso } }).then(() => {
+      void alertClient.invalidateQueries({ queryKey: BOOKING_ALERT_QUERY_KEY });
+    }).catch(() => {});
+  }, [tab, aviso, date, dia, targetFound, markSeen, alertClient]);
 
   const linkPublico = getBookingPublicLinks(empresa?.empresa?.public_alias ?? empresa?.empresa?.slug)?.shareUrl;
 
@@ -183,6 +217,8 @@ function Page() {
           )
         }
       />
+
+      <BookingAlertPanel />
 
       {/* KPIs - grade responsiva, sem rolagem lateral */}
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3">
@@ -307,7 +343,7 @@ function Page() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="agenda">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="sticky top-0 z-20 bg-background/95 backdrop-blur">
           <TabsTrigger value="agenda">Agenda</TabsTrigger>
           <TabsTrigger value="lista">Lista</TabsTrigger>
@@ -328,7 +364,12 @@ function Page() {
               <>
                 <DistribuicaoEquipe agendamentos={ag!.agendamentos} />
                 <div className="space-y-2 pb-24">
-                  {ag!.agendamentos.map((a: any) => <AgendamentoCard key={a.id} a={a} empresa={empresa?.empresa} />)}
+                  {ag!.agendamentos.map((a: any) => (
+                    <div key={a.id} id={`reserva-${a.id}`} tabIndex={-1}
+                      className={a.id === aviso ? "rounded-xl ring-2 ring-primary/50" : undefined}>
+                      <AgendamentoCard a={a} empresa={empresa?.empresa} />
+                    </div>
+                  ))}
                 </div>
               </>
             )}

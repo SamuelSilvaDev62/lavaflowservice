@@ -147,6 +147,13 @@ function AuthListener() {
   useEffect(() => {
     registerServiceWorker();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" && "serviceWorker" in navigator) {
+        void navigator.serviceWorker.getRegistration().then(async (reg) => {
+          const subscription = await reg?.pushManager?.getSubscription();
+          await subscription?.unsubscribe();
+        }).catch(() => {});
+        qc.removeQueries({ queryKey: ["owner-booking-alerts"] });
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       // Only the identity-scoped caches are dropped; no global cache reset.
