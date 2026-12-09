@@ -1,5 +1,8 @@
 # Architecture rules
 
+- Keep portal app-email templates separate from managed authentication emails; preserve all six auth action types and SDK signature verification, and never expose a generic send endpoint. Portal templates alone do not enable customer-history access.
+- Render email branding with a shared inline-styled layout because inboxes do not load the application stylesheet; preserve generated authentication links and restrict custom portal action links to the app's HTTPS domains.
+
 - Read tenant billing state through the validated user's client and an explicit owner filter; reserve the administrative client for privileged writes so ordinary navigation does not require a service credential and remains protected by RLS.
 - Demo classification is a protected subscription flag granted only by privileged operations against a confirmed owner UUID, never by signup name/email; derive effective entitlements from it without fabricating Stripe subscriptions.
 - Future platform business metrics must scope all customer, revenue, retention and usage aggregates through service-only admin_real_tenants; tenant dashboards still show their own operational data.
