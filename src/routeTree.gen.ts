@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as LpRouteImport } from './routes/lp'
 import { Route as ModoEquipeRouteImport } from './routes/modo-equipe'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as AuthenticatedAdminPilotoRouteImport } from './routes/_authenticated/admin-piloto'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
@@ -71,6 +72,11 @@ const ModoEquipeRoute = ModoEquipeRouteImport.update({
 const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
   id: '/politica-de-privacidade',
   path: '/politica-de-privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrustRoute = TrustRouteImport.update({
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/lp': typeof LpRoute
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/admin-piloto': typeof AuthenticatedAdminPilotoRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/lp': typeof LpRoute
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/admin-piloto': typeof AuthenticatedAdminPilotoRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -301,6 +309,7 @@ export interface FileRoutesById {
   '/lp': typeof LpRoute
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/_authenticated/admin-piloto': typeof AuthenticatedAdminPilotoRoute
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -338,6 +347,7 @@ export interface FileRouteTypes {
     | '/lp'
     | '/modo-equipe'
     | '/politica-de-privacidade'
+    | '/reset-password'
     | '/trust'
     | '/admin-piloto'
     | '/agendamentos'
@@ -373,6 +383,7 @@ export interface FileRouteTypes {
     | '/lp'
     | '/modo-equipe'
     | '/politica-de-privacidade'
+    | '/reset-password'
     | '/trust'
     | '/admin-piloto'
     | '/agendamentos'
@@ -409,6 +420,7 @@ export interface FileRouteTypes {
     | '/lp'
     | '/modo-equipe'
     | '/politica-de-privacidade'
+    | '/reset-password'
     | '/trust'
     | '/_authenticated/admin-piloto'
     | '/_authenticated/agendamentos'
@@ -446,6 +458,7 @@ export interface RootRouteChildren {
   LpRoute: typeof LpRoute
   ModoEquipeRoute: typeof ModoEquipeRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TrustRoute: typeof TrustRoute
   AgendarSlugRoute: typeof AgendarSlugRoute
   ApiAssistenteChatRoute: typeof ApiAssistenteChatRoute
@@ -499,6 +512,13 @@ declare module '@tanstack/react-router' {
       path: '/politica-de-privacidade'
       fullPath: '/politica-de-privacidade'
       preLoaderRoute: typeof PoliticaDePrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trust': {
@@ -754,6 +774,7 @@ const rootRouteChildren: RootRouteChildren = {
   LpRoute: LpRoute,
   ModoEquipeRoute: ModoEquipeRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TrustRoute: TrustRoute,
   AgendarSlugRoute: AgendarSlugRoute,
   ApiAssistenteChatRoute: ApiAssistenteChatRoute,

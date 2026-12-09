@@ -21,6 +21,8 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nome, setNome] = useState("");
+  const [showForgot, setShowForgot] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -42,6 +44,18 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     navigate({ to: "/dashboard", replace: true });
+  }
+
+  async function requestPasswordReset(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + "/reset-password",
+    });
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    setResetSent(true);
+    toast.success("Verifique seu e-mail para redefinir a senha.");
   }
 
   async function signUpEmail(e: React.FormEvent) {
@@ -104,17 +118,50 @@ function AuthPage() {
 
             <div className="relative my-4"><div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div><div className="relative flex justify-center text-xs"><span className="bg-card px-2 text-muted-foreground">ou com email</span></div></div>
 
-            <Tabs defaultValue="signin">
+            <Tabs defaultValue="signin" onValueChange={(value) => { if (value !== "signin") { setShowForgot(false); setResetSent(false); } }}>
               <TabsList className="grid grid-cols-2 mb-4">
                 <TabsTrigger value="signin">Entrar</TabsTrigger>
                 <TabsTrigger value="signup">Criar conta</TabsTrigger>
               </TabsList>
               <TabsContent value="signin">
-                <form onSubmit={signInEmail} className="space-y-3">
-                  <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-                  <div><Label>Senha</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-                  <Button type="submit" disabled={loading} className="w-full">Entrar</Button>
-                </form>
+                {showForgot ? (
+                  resetSent ? (
+                    <div className="space-y-3">
+                      <div className="rounded-xl border bg-muted/40 p-3">
+                        <p className="text-sm font-semibold">E-mail enviado!</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Se existir uma conta com <strong>{email}</strong>, você vai receber um link para criar uma nova senha. Verifique também a caixa de spam.
+                        </p>
+                      </div>
+                      <Button type="button" variant="outline" className="w-full" onClick={() => { setShowForgot(false); setResetSent(false); }}>
+                        Voltar para entrar
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={requestPasswordReset} className="space-y-3">
+                      <p className="text-sm font-semibold">Recuperar senha</p>
+                      <p className="text-xs text-muted-foreground">
+                        Informe o e-mail da sua conta e vamos enviar um link para você criar uma nova senha.
+                      </p>
+                      <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                      <Button type="submit" disabled={loading} className="w-full">Enviar link de recuperação</Button>
+                      <Button type="button" variant="ghost" className="w-full" onClick={() => { setShowForgot(false); setResetSent(false); }}>
+                        Voltar para entrar
+                      </Button>
+                    </form>
+                  )
+                ) : (
+                  <form onSubmit={signInEmail} className="space-y-3">
+                    <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                    <div><Label>Senha</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                    <div className="flex justify-end">
+                      <button type="button" onClick={() => setShowForgot(true)} className="text-xs text-primary hover:underline">
+                        Esqueci minha senha
+                      </button>
+                    </div>
+                    <Button type="submit" disabled={loading} className="w-full">Entrar</Button>
+                  </form>
+                )}
               </TabsContent>
               <TabsContent value="signup">
                 <div className="mb-4 rounded-xl border bg-muted/40 p-3">
