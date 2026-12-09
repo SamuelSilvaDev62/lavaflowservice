@@ -1,4 +1,4 @@
-import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { sendBookingWebPush } from "./booking-alert-transport.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { bookingAlertPayload, isWebPushEndpoint } from "./booking-alerts";
 
@@ -29,7 +29,7 @@ export function bookingAlertVapid() {
 export async function notifyOwnerOfPublicBooking(ownerId: string, booking: Booking) {
   const vapid = bookingAlertVapid();
   if (!bookingAlertPilotStart(ownerId) || !vapid) return;
-  const deadline = AbortSignal.timeout(2500);
+  const databaseDeadline = AbortSignal.timeout(2500);
   const { data: devices, error } = await supabaseAdmin
     .from("booking_push_devices")
     .select("endpoint, p256dh, auth_secret")
@@ -37,7 +37,7 @@ export async function notifyOwnerOfPublicBooking(ownerId: string, booking: Booki
     .gte("updated_at", new Date(Date.now() - 30 * 86400_000).toISOString())
     .order("updated_at", { ascending: false })
     .limit(5)
-    .abortSignal(deadline);
+    .abortSignal(databaseDeadline);
   if (error || !devices?.length) return;
 
   // Exactly one attempt per reservation: retries do not send the same push again.
@@ -48,15 +48,15 @@ export async function notifyOwnerOfPublicBooking(ownerId: string, booking: Booki
       { onConflict: "agendamento_id", ignoreDuplicates: true },
     )
     .select("agendamento_id")
-    .abortSignal(deadline)
+    .abortSignal(databaseDeadline)
     .maybeSingle();
   if (claimError || !claimed) return;
   const data = JSON.stringify(bookingAlertPayload(booking));
   await Promise.allSettled(
     devices.map(async (device) => {
       if (!isWebPushEndpoint(device.endpoint)) return;
-      const request = await buildPushPayload(
-        { data, options: { ttl: 1800 } },
+      const result = await sendBookingWebPush(
+        data,
         {
           endpoint: device.endpoint,
           expirationTime: null,
@@ -64,19 +64,16 @@ export async function notifyOwnerOfPublicBooking(ownerId: string, booking: Booki
         },
         vapid,
       );
-      const response = await fetch(device.endpoint, {
-        ...request,
-        signal: deadline,
-        redirect: "error",
-      });
-      void response.body?.cancel().catch(() => {});
-      if (response.status === 404 || response.status === 410) {
+      if (result.outcome !== "accepted") {
+        console.warn("[booking-push]", result.outcome, "status" in result ? result.status : "");
+      }
+      if (result.outcome === "provider-error" && (result.status === 404 || result.status === 410)) {
         await supabaseAdmin
           .from("booking_push_devices")
           .delete()
           .eq("owner_id", ownerId)
           .eq("endpoint", device.endpoint)
-          .abortSignal(deadline);
+          .abortSignal(AbortSignal.timeout(1500));
       }
     }),
   );

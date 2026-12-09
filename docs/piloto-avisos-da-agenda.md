@@ -18,3 +18,6 @@ Sem WhatsApp, envio a clientes ou implantação em produção. Android Chrome e 
 
 ## Escopo de segurança
 A inscrição do dispositivo é privada (RLS, acesso de serviço somente) e a API resolve o dono a partir da sessão autenticada. O servidor não aceita destinos arbitrários, não segue redirecionamentos e não envia dados do cliente. Reservas salvas continuam disponíveis na Agenda mesmo que o push falhe; a tentativa não é repetida no piloto. Até cinco aparelhos recentes são usados por dono. Para desligar o envio, remova a loja da lista de habilitação.
+
+## Diagnóstico de entrega
+O teste separado confirmou recebimento e abertura da reserva no Android. Isso não equivale ao teste ponta a ponta desta branch: repita o roteiro acima na Agenda do LavaFlow em homologação antes de publicar. O envio usa um prazo próprio após compor o aviso, não segue redirecionamentos e registra apenas a classe de erro e, quando houver, o código HTTP. Aceite do provedor não confirma que o sistema operacional exibiu o aviso.
