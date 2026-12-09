@@ -47,7 +47,8 @@ export default defineConfig({
         workbox: {
           // HTML is never precached or cached at runtime: navigations always hit
           // the network so a deploy is picked up on the first open.
-          globPatterns: ["icons/*.png"],
+          globPatterns: [],
+          inlineWorkboxRuntime: true,
           navigateFallback: null,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
