@@ -897,8 +897,8 @@ export type Database = {
           perm_realizar_checklist: boolean
           perm_ver_apenas_atribuidos: boolean
           perm_ver_todos_veiculos: boolean
-          pin_configurado: boolean | null
           pin_digits: number
+          pin_configurado: boolean
           pin_failed_attempts: number
           pin_hash: string | null
           pin_locked_until: string | null
@@ -928,7 +928,6 @@ export type Database = {
           perm_realizar_checklist?: boolean
           perm_ver_apenas_atribuidos?: boolean
           perm_ver_todos_veiculos?: boolean
-          pin_configurado?: never
           pin_digits?: number
           pin_failed_attempts?: number
           pin_hash?: string | null
@@ -958,7 +957,6 @@ export type Database = {
           perm_realizar_checklist?: boolean
           perm_ver_apenas_atribuidos?: boolean
           perm_ver_todos_veiculos?: boolean
-          pin_configurado?: never
           pin_digits?: number
           pin_failed_attempts?: number
           pin_hash?: string | null
@@ -2034,6 +2032,10 @@ export type Database = {
       }
     }
     Functions: {
+      executar_acao_equipe: {
+        Args: { p_token_hash: string; p_ordem: string; p_acao: string; p_itens: Json | null; p_obs: string | null }
+        Returns: Json
+      }
       booking_references_valid: {
         Args: {
           p_cliente_id: string
@@ -2059,16 +2061,6 @@ export type Database = {
       current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
-      }
-      executar_acao_equipe: {
-        Args: {
-          p_acao: string
-          p_itens: Json
-          p_obs: string
-          p_ordem: string
-          p_token_hash: string
-        }
-        Returns: Json
       }
       get_agenda_config_publica: {
         Args: { _owner: string }
@@ -2168,10 +2160,6 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }[]
-      }
-      pode_acessar_anexo_os: {
-        Args: { p_bucket: string; p_name: string }
-        Returns: boolean
       }
       salvar_vitrine_servico: {
         Args: {

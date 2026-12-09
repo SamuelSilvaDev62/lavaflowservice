@@ -1,5 +1,6 @@
 import "./lib/error-capture";
 
+import { boundedAppRequest } from "./lib/request-body-limit";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -40,8 +41,10 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const input = await boundedAppRequest(request);
+      if (!input) return new Response("Solicitação muito grande.", { status: 413 });
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await handler.fetch(input, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
