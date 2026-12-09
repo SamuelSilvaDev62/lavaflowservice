@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { QrCodeDialog } from "@/components/qr-code-dialog";
+import { getTeamPortalLinks } from "@/lib/team-portal-links";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getEquipePainel,
@@ -17,7 +19,7 @@ import {
 } from "@/lib/lavaflow.functions";
 import { brl, dateBr } from "@/lib/format";
 import {
-  Plus, Trophy, UsersRound, Car, DollarSign, Link2, Pencil, Wallet, Sliders, CheckCircle2, ExternalLink, ShieldCheck, Search, Copy, CalendarDays, CreditCard, Filter,
+  Plus, Trophy, UsersRound, Car, DollarSign, Link2, Pencil, Wallet, Sliders, CheckCircle2, ExternalLink, ShieldCheck, Search, Copy, CalendarDays, CreditCard, Filter, QrCode,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
@@ -73,6 +75,7 @@ function Page() {
   const [periodo, setPeriodo] = useState<Periodo>("mes");
   const [custom, setCustom] = useState({ inicio: firstOfMonthIso(), fim: todayIso() });
   const [busca, setBusca] = useState("");
+  const [qrOpen, setQrOpen] = useState(false);
   const [filtro, setFiltro] = useState<"todos" | "pendentes" | "sem_comissao" | "inativos">("todos");
 
   const queryArgs = periodo === "custom"
@@ -135,7 +138,8 @@ function Page() {
   const periodoInicio = data?.periodo.inicio ?? firstOfMonthIso();
   const periodoFim = data?.periodo.fim ?? todayIso();
   const equipeSlug = data?.empresa?.slug;
-  const equipeUrl = equipeSlug && typeof window !== "undefined" ? `${window.location.origin}/equipe/${equipeSlug}` : "";
+  const equipeLink = getTeamPortalLinks(equipeSlug);
+  const equipeUrl = equipeLink?.shareUrl ?? "";
   const colaboradoresFiltrados = colaboradores.filter((c: any) => {
     if (!String(c.nome ?? "").toLocaleLowerCase("pt-BR").includes(busca.trim().toLocaleLowerCase("pt-BR"))) return false;
     if (filtro === "pendentes") return c.status === "a_receber" && Number(c.comissao_acumulada ?? 0) > 0;
@@ -199,15 +203,25 @@ function Page() {
             <div className="min-w-0 space-y-1">
               <h2 className="text-sm font-semibold">Portal da equipe</h2>
               <p className="text-xs text-muted-foreground">Compartilhe o acesso por PIN com seus colaboradores.</p>
-              <p className="break-all text-xs font-medium text-foreground/80">{equipeUrl || "Configure o link público da empresa para habilitar o portal."}</p>
+              <p className="break-all text-xs font-medium text-foreground/80">{equipeLink?.label || "Configure o link público da empresa para habilitar o portal."}</p>
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" disabled={!equipeUrl} className="flex-1 gap-2 sm:flex-none" onClick={copiarLink}><Copy className="h-4 w-4" /> Copiar link</Button>
-            <Button type="button" size="sm" variant="outline" disabled={!equipeUrl} className="flex-1 gap-2 sm:flex-none" onClick={() => equipeUrl && window.open(equipeUrl, "_blank", "noopener,noreferrer")}><ExternalLink className="h-4 w-4" /> Abrir</Button>
+            <Button type="button" size="sm" variant="outline" disabled={!equipeUrl} className="flex-1 gap-2 sm:flex-none" onClick={() => setQrOpen(true)}><QrCode className="h-4 w-4" aria-hidden="true" /> QR Code</Button>
+            {equipeLink ? (
+              <Button asChild size="sm" variant="outline" className="flex-1 gap-2 sm:flex-none"><a href={equipeLink.path} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" /> Abrir</a></Button>
+            ) : (
+              <Button type="button" size="sm" variant="outline" disabled className="flex-1 gap-2 sm:flex-none"><ExternalLink className="h-4 w-4" /> Abrir</Button>
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {equipeLink && <QrCodeDialog open={qrOpen} onOpenChange={setQrOpen} url={equipeUrl}
+        title="QR Code do portal da equipe"
+        description="Compartilhe somente com a equipe. Cada colaborador ainda precisa do próprio PIN."
+        filename="qrcode-portal-equipe.png" />}
 
       {/* Dialog editar/novo */}
       <Dialog open={open} onOpenChange={setOpen}>
