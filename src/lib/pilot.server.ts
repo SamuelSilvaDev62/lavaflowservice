@@ -2,7 +2,7 @@ import { LINK_COPIED_STEP, type ReadinessInput } from "./pilot";
 
 export async function loadReadiness(supabase: any, ownerId: string) {
   const [emp, srv, ag, fun, cli, os] = await Promise.all([
-    supabase.from("empresa").select("nome_fantasia, whatsapp, telefone, slug, onboarding_completed_steps, created_at").eq("owner_id", ownerId).maybeSingle(),
+    supabase.from("empresa").select("nome_fantasia, whatsapp, telefone, slug, public_alias, onboarding_completed_steps, created_at").eq("owner_id", ownerId).maybeSingle(),
     supabase.from("servicos").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).eq("ativo", true).eq("disponivel_online", true).gt("preco_padrao", 0),
     supabase.from("agenda_config").select("dias_semana, capacidade_simultanea, hora_inicio, hora_fim").eq("owner_id", ownerId).maybeSingle(),
     supabase.from("funcionarios").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).eq("ativo", true),

@@ -41,12 +41,14 @@ export default defineConfig({
         registerType: "autoUpdate",
         injectRegister: null,
         filename: "sw.js",
+        outDir: ".output/public", // Nitro deploys this directory, not Vite’s default dist.
         devOptions: { enabled: false },
         manifest: false, // we ship our own /public/manifest.webmanifest
         workbox: {
           // HTML is never precached or cached at runtime: navigations always hit
           // the network so a deploy is picked up on the first open.
-          globPatterns: ["**/*.{js,css,ico,png,svg,webp,woff2}"],
+          globPatterns: [],
+          inlineWorkboxRuntime: true,
           navigateFallback: null,
           cleanupOutdatedCaches: true,
           clientsClaim: true,

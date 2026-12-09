@@ -1,3 +1,4 @@
+import { getBookingPublicLinks } from "./booking-public-links.ts";
 import type { BusinessContext } from "./business-context";
 
 export const DIGITAL_STEPS = [
@@ -32,8 +33,8 @@ export function isGoogleReference(value: string): boolean {
 }
 
 export function googleBookingUrl(slug: string | null | undefined): string | null {
-  if (!slug) return null;
-  return `https://lavaflowservice.lovable.app/agendar/${encodeURIComponent(slug)}?utm_source=google&utm_medium=organic&utm_campaign=perfil_empresa`;
+  const link = getBookingPublicLinks(slug);
+  return link ? `${link.shareUrl}?utm_source=google&utm_medium=organic&utm_campaign=perfil_empresa` : null;
 }
 
 export function bookingChannel(source: unknown): "google" | "publico" {

@@ -1,3 +1,4 @@
+import { getBookingPublicLinks } from "@/lib/booking-public-links";
 import { CustomerCombobox } from "@/components/customer-combobox";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
@@ -149,9 +150,7 @@ function Page() {
   const { data: st } = useQuery({ queryKey: ["agendamento-stats"], queryFn: () => stats() });
   const { data: empresa } = useQuery({ queryKey: ["empresa"], queryFn: () => emp() });
 
-  const linkPublico = empresa?.empresa?.slug
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/agendar/${empresa.empresa.slug}`
-    : "";
+  const linkPublico = getBookingPublicLinks(empresa?.empresa?.public_alias ?? empresa?.empresa?.slug)?.shareUrl;
 
   const agendamentosDia = ag?.agendamentos ?? [];
   const proximosAgendamentos = (proximosData?.agendamentos ?? [])

@@ -2067,7 +2067,7 @@ export type Database = {
         Args: {
           p_acao: string
           p_itens: Json
-          p_obs: string
+          p_obs: string | null
           p_ordem: string
           p_token_hash: string
         }

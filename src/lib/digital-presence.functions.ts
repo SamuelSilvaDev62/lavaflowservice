@@ -36,7 +36,7 @@ export const getDigitalPresence = createServerFn({ method: "GET" })
       db
         .from("empresa")
         .select(
-          "nome_fantasia, endereco, horario_funcionamento, whatsapp, telefone, slug, instagram, facebook, website",
+          "nome_fantasia, endereco, horario_funcionamento, whatsapp, telefone, slug, public_alias, instagram, facebook, website",
         )
         .eq("owner_id", ownerId)
         .maybeSingle(),

@@ -58,6 +58,8 @@ async function purgeStaleCaches() {
   }
 }
 
+let registrationStarted = false;
+
 export function registerServiceWorker() {
   if (typeof window === "undefined") return;
   if (!("serviceWorker" in navigator)) return;
@@ -68,9 +70,17 @@ export function registerServiceWorker() {
     return;
   }
 
+  if (registrationStarted) return;
+  registrationStarted = true;
+
   // Single-reload guard: when a new worker takes control after an update,
   // reload once so the page is not left referencing evicted chunks.
+  let previousController = navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    const nextController = navigator.serviceWorker.controller;
+    const isUpdate = previousController && nextController && previousController !== nextController;
+    previousController = nextController;
+    if (!isUpdate) return;
     try {
       if (sessionStorage.getItem(RELOAD_GUARD_KEY)) return;
       sessionStorage.setItem(RELOAD_GUARD_KEY, "1");
@@ -80,7 +90,7 @@ export function registerServiceWorker() {
     window.location.reload();
   });
 
-  window.addEventListener("load", () => {
+  const register = () => {
     // updateViaCache: "none" => the SW script itself is never served from the
     // HTTP cache, so deploys are picked up on the first visit.
     navigator.serviceWorker
@@ -96,5 +106,9 @@ export function registerServiceWorker() {
       .catch(() => {
         /* ignore */
       });
-  });
+  };
+
+  // React may hydrate after load on a slow phone; that event will not fire again.
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }

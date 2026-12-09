@@ -1,7 +1,7 @@
 /** Regras puras do piloto: prontidão, aviso de trial, pesquisa e marcos. */
 
 export type ReadinessInput = {
-  empresa: { nome_fantasia?: string | null; whatsapp?: string | null; telefone?: string | null; slug?: string | null } | null;
+  empresa: { nome_fantasia?: string | null; whatsapp?: string | null; telefone?: string | null; slug?: string | null; public_alias?: string | null } | null;
   servicosOnlineComPreco: number;
   agenda: { dias_semana?: number[] | null; capacidade_simultanea?: number | null; hora_inicio?: string | null; hora_fim?: string | null } | null;
   funcionariosAtivos: number;
@@ -19,7 +19,7 @@ export const LINK_COPIED_STEP = "link_agendamento_copiado";
 /** Problemas reais que impedem o cliente final de reservar pelo link público. */
 export function bookingLinkProblems(i: ReadinessInput): string[] {
   const p: string[] = [];
-  if (!i.empresa?.slug) p.push("O estabelecimento ainda não tem endereço de agendamento.");
+  if (!(i.empresa?.public_alias ?? i.empresa?.slug)) p.push("O estabelecimento ainda não tem endereço de agendamento.");
   if (i.servicosOnlineComPreco === 0) p.push("Nenhum serviço ativo, com preço e disponível online.");
   // A página pública usa este padrão quando o horário nunca foi salvo.
   const a = i.agenda ?? PUBLIC_AGENDA_DEFAULT;

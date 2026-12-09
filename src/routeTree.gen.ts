@@ -33,6 +33,7 @@ import { Route as AuthenticatedOportunidadesRouteImport } from './routes/_authen
 import { Route as AuthenticatedOrdensRouteImport } from './routes/_authenticated/ordens'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
+import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
 import { Route as AgendarSlugRouteImport } from './routes/agendar.$slug'
 import { Route as ApiAssistenteChatRouteImport } from './routes/api/assistente-chat'
 import { Route as EquipeSlugRouteImport } from './routes/equipe.$slug'
@@ -170,6 +171,11 @@ const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   path: '/relatorios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AgendaSlugRoute = AgendaSlugRouteImport.update({
+  id: '/agenda/$slug',
+  path: '/agenda/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgendarSlugRoute = AgendarSlugRouteImport.update({
   id: '/agendar/$slug',
   path: '/agendar/$slug',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/ordens': typeof AuthenticatedOrdensRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/agenda/$slug': typeof AgendaSlugRoute
   '/agendar/$slug': typeof AgendarSlugRoute
   '/api/assistente-chat': typeof ApiAssistenteChatRoute
   '/equipe/$slug': typeof EquipeSlugRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/ordens': typeof AuthenticatedOrdensRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/agenda/$slug': typeof AgendaSlugRoute
   '/agendar/$slug': typeof AgendarSlugRoute
   '/api/assistente-chat': typeof ApiAssistenteChatRoute
   '/equipe/$slug': typeof EquipeSlugRoute
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/_authenticated/ordens': typeof AuthenticatedOrdensRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/agenda/$slug': typeof AgendaSlugRoute
   '/agendar/$slug': typeof AgendarSlugRoute
   '/api/assistente-chat': typeof ApiAssistenteChatRoute
   '/equipe/$slug': typeof EquipeSlugRoute
@@ -365,6 +374,7 @@ export interface FileRouteTypes {
     | '/ordens'
     | '/planos'
     | '/relatorios'
+    | '/agenda/$slug'
     | '/agendar/$slug'
     | '/api/assistente-chat'
     | '/equipe/$slug'
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/ordens'
     | '/planos'
     | '/relatorios'
+    | '/agenda/$slug'
     | '/agendar/$slug'
     | '/api/assistente-chat'
     | '/equipe/$slug'
@@ -438,6 +449,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ordens'
     | '/_authenticated/planos'
     | '/_authenticated/relatorios'
+    | '/agenda/$slug'
     | '/agendar/$slug'
     | '/api/assistente-chat'
     | '/equipe/$slug'
@@ -460,6 +472,7 @@ export interface RootRouteChildren {
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrustRoute: typeof TrustRoute
+  AgendaSlugRoute: typeof AgendaSlugRoute
   AgendarSlugRoute: typeof AgendarSlugRoute
   ApiAssistenteChatRoute: typeof ApiAssistenteChatRoute
   EquipeSlugRoute: typeof EquipeSlugRoute
@@ -640,6 +653,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/agenda/$slug': {
+      id: '/agenda/$slug'
+      path: '/agenda/$slug'
+      fullPath: '/agenda/$slug'
+      preLoaderRoute: typeof AgendaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agendar/$slug': {
       id: '/agendar/$slug'
       path: '/agendar/$slug'
@@ -776,6 +796,7 @@ const rootRouteChildren: RootRouteChildren = {
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TrustRoute: TrustRoute,
+  AgendaSlugRoute: AgendaSlugRoute,
   AgendarSlugRoute: AgendarSlugRoute,
   ApiAssistenteChatRoute: ApiAssistenteChatRoute,
   EquipeSlugRoute: EquipeSlugRoute,
