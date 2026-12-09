@@ -10,6 +10,7 @@ import { canAdvanceWorkOrder } from "@/lib/os-transitions";
 import { customerRegistrationSchema } from "@/lib/customer-registration";
 import { normalizeCustomerSearchQuery } from "@/lib/customer-search";
 import { addCustomerOrders, type CustomerHistory } from "@/lib/customer-history";
+import { defaultPublicSchedule, publicBookingSlots, PUBLIC_BOOKING_TZ } from "@/lib/public-booking-slots";
 import type { Database } from "@/integrations/supabase/types";
 
 // ============ DASHBOARD METRICS ============
@@ -2703,7 +2704,7 @@ export const getEquipeAcessoPublico = createServerFn({ method: "GET" })
 
     const { data: funcionarios, error } = await supabaseAdmin
       .from("funcionarios")
-      .select("id, nome, cargo, ativo, avatar_url, pin_digits, pin_hash, pin_locked_until")
+      .select("id, nome, cargo, ativo, avatar_url, pin_digits, pin_configurado, pin_locked_until")
       .eq("owner_id", empresa.owner_id)
       .eq("ativo", true)
       .order("nome");
@@ -2724,7 +2725,7 @@ export const getEquipeAcessoPublico = createServerFn({ method: "GET" })
         cargo: f.cargo,
         avatar_url: f.avatar_url,
         pin_digits: f.pin_digits ?? 4,
-        pin_configurado: !!f.pin_hash,
+        pin_configurado: f.pin_configurado === true,
         bloqueado_ate: f.pin_locked_until,
         status: ocupados.has(f.id) ? "Em atendimento" : "Disponivel",
       })),
@@ -2893,32 +2894,24 @@ export const getModoEquipe = createServerFn({ method: "POST" })
     };
   });
 
+async function aplicarAcaoEquipe(
+  token: string, ordemId: string, acao: "iniciar" | "concluir_checklist" | "pular_checklist" | "finalizar",
+  itens: Database["public"]["Tables"]["os_checklists"]["Row"]["itens"] | null = null, observacoes?: string,
+) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("executar_acao_equipe", {
+    p_token_hash: await tokenHash(token), p_ordem: ordemId, p_acao: acao, p_itens: itens, p_obs: observacoes ?? null,
+  });
+  if (error) throw new Error(["42501", "23514", "22023"].includes(error.code) ? error.message : "Não foi possível atualizar o atendimento.");
+  const result = data as { ownerId: string; funcionarioId: string; checklistId: string | null } | null;
+  if (!result) throw new Error("Não foi possível atualizar o atendimento.");
+  return { supabaseAdmin, ...result };
+}
+
 export const equipeIniciarAtendimento = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ token: z.string().min(20), ordem_id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_iniciar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_iniciar_atendimento) throw new Error("Sem permissao para iniciar atendimento");
-    await assertPodeIniciarLavagem(supabaseAdmin, sessao.owner_id, data.ordem_id);
-
-    const now = new Date().toISOString();
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "em_lavagem",
-      iniciado_em: now,
-      funcionario_id: funcionario.id,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "iniciou_atendimento",
-      metadata: { iniciado_em: now },
-    } as any);
+    await aplicarAcaoEquipe(data.token, data.ordem_id, "iniciar");
     return { ok: true };
   });
 
@@ -3113,50 +3106,15 @@ export const equipeConcluirChecklistInicial = createServerFn({ method: "POST" })
     observacoes: z.string().max(1000).optional(),
   }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_realizar_checklist, perm_iniciar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_realizar_checklist) throw new Error("Sem permissao para realizar checklist");
-    if (!funcionario?.perm_iniciar_atendimento) throw new Error("Sem permissao para iniciar atendimento");
-
-    const now = new Date().toISOString();
-    const itensEstruturados = estruturouChecklistInicial(data.itens);
-    const { data: checklistRow, error: insertError } = await supabaseAdmin.from("os_checklists").insert({
-      owner_id: sessao.owner_id,
-      ordem_id: data.ordem_id,
-      funcionario_id: funcionario.id,
-      tipo: "inicial",
-      status: "concluido",
-      itens: itensEstruturados,
-      observacoes: data.observacoes ?? null,
-    } as any).select("id").single();
-    if (insertError) throw insertError;
+    const itens = estruturouChecklistInicial(data.itens);
+    const { supabaseAdmin, ownerId, funcionarioId, checklistId } = await aplicarAcaoEquipe(
+      data.token, data.ordem_id, "concluir_checklist", itens, data.observacoes,
+    );
+    if (!checklistId) return { ok: true, oportunidades: [] };
+    // Sugestões comerciais são secundárias; não desfaça nem repita o atendimento se falharem.
     const oportunidades = await gerarUpsellsChecklistInicial(supabaseAdmin, {
-      ownerId: sessao.owner_id,
-      ordemId: data.ordem_id,
-      checklistId: checklistRow.id,
-      funcionarioId: funcionario.id,
-      itens: data.itens,
-    });
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "em_lavagem",
-      iniciado_em: now,
-      funcionario_id: funcionario.id,
-      checklist_inicial_status: "concluido",
-      checklist_inicial_funcionario_id: funcionario.id,
-      checklist_inicial_em: now,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "concluiu_checklist_inicial",
-      metadata: { itens: itensEstruturados, observacoes: data.observacoes ?? null, oportunidades: oportunidades.length },
-    } as any);
+      ownerId, ordemId: data.ordem_id, checklistId, funcionarioId, itens: data.itens,
+    }).catch(() => []);
     return { ok: true, oportunidades };
   });
 
@@ -3167,43 +3125,7 @@ export const equipePularChecklistInicial = createServerFn({ method: "POST" })
     observacoes: z.string().max(1000).optional(),
   }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const exigir = await getExigeChecklistInicial(supabaseAdmin, sessao.owner_id);
-    if (exigir) throw new Error("Conclua o checklist inicial antes de iniciar o atendimento.");
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_iniciar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_iniciar_atendimento) throw new Error("Sem permissao para iniciar atendimento");
-
-    const now = new Date().toISOString();
-    const { error: insertError } = await supabaseAdmin.from("os_checklists").insert({
-      owner_id: sessao.owner_id,
-      ordem_id: data.ordem_id,
-      funcionario_id: funcionario.id,
-      tipo: "inicial",
-      status: "pulado",
-      itens: estruturouChecklistInicial({}),
-      observacoes: data.observacoes ?? null,
-    } as any);
-    if (insertError) throw insertError;
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "em_lavagem",
-      iniciado_em: now,
-      funcionario_id: funcionario.id,
-      checklist_inicial_status: "pulado",
-      checklist_inicial_funcionario_id: funcionario.id,
-      checklist_inicial_em: now,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "pulou_checklist_inicial",
-      metadata: { observacoes: data.observacoes ?? null },
-    } as any);
+    await aplicarAcaoEquipe(data.token, data.ordem_id, "pular_checklist", estruturouChecklistInicial({}), data.observacoes);
     return { ok: true };
   });
 
@@ -3269,38 +3191,7 @@ export const equipeFinalizarAtendimento = createServerFn({ method: "POST" })
     observacoes: z.string().max(1000).optional(),
   }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, sessao } = await getEquipeSession(data.token);
-    const { data: funcionario } = await supabaseAdmin
-      .from("funcionarios")
-      .select("id, perm_finalizar_atendimento")
-      .eq("id", sessao.funcionario_id)
-      .maybeSingle();
-    if (!funcionario?.perm_finalizar_atendimento) throw new Error("Sem permissao para finalizar atendimento");
-
-    const { data: ordem } = await supabaseAdmin
-      .from("ordens_servico")
-      .select("observacoes")
-      .eq("id", data.ordem_id)
-      .eq("owner_id", sessao.owner_id)
-      .maybeSingle();
-    const now = new Date().toISOString();
-    const obs = data.observacoes
-      ? [ordem?.observacoes, `[Equipe] ${data.observacoes}`].filter(Boolean).join("\n")
-      : ordem?.observacoes;
-    const { error } = await supabaseAdmin.from("ordens_servico").update({
-      status: "pronto",
-      finalizado_em: now,
-      observacoes: obs ?? null,
-      funcionario_id: funcionario.id,
-    } as any).eq("id", data.ordem_id).eq("owner_id", sessao.owner_id);
-    if (error) throw error;
-    await supabaseAdmin.from("equipe_auditoria").insert({
-      owner_id: sessao.owner_id,
-      funcionario_id: funcionario.id,
-      ordem_id: data.ordem_id,
-      acao: "finalizou_atendimento",
-      metadata: { finalizado_em: now, observacoes: data.observacoes ?? null },
-    } as any);
+    await aplicarAcaoEquipe(data.token, data.ordem_id, "finalizar", null, data.observacoes);
     return { ok: true };
   });
 
@@ -3468,7 +3359,7 @@ export const getEquipePainel = createServerFn({ method: "GET" })
 
     const [{ data: func }, { data: ordens }, { data: comissoes }, { data: pagamentos }, { data: empresa }] = await Promise.all([
       supabase.from("funcionarios")
-        .select("id, nome, ativo, comissao_tipo, comissao_valor, comissao_modo, auth_user_id, cargo, telefone, email, avatar_url, pin_digits, pin_hash, perm_iniciar_atendimento, perm_finalizar_atendimento, perm_realizar_checklist, perm_ver_apenas_atribuidos, perm_ver_todos_veiculos, especialidades, horario_inicio, horario_fim, dias_disponiveis, capacidade_por_horario")
+        .select("id, nome, ativo, comissao_tipo, comissao_valor, comissao_modo, auth_user_id, cargo, telefone, email, avatar_url, pin_digits, pin_configurado, perm_iniciar_atendimento, perm_finalizar_atendimento, perm_realizar_checklist, perm_ver_apenas_atribuidos, perm_ver_todos_veiculos, especialidades, horario_inicio, horario_fim, dias_disponiveis, capacidade_por_horario")
         .eq("owner_id", ownerId).order("nome"),
       supabase.from("ordens_servico")
         .select("id, valor, status, funcionario_id, iniciado_em, entregue_em, created_at")
@@ -3532,7 +3423,7 @@ export const getEquipePainel = createServerFn({ method: "GET" })
         id: f.id, nome: f.nome, cargo: f.cargo, telefone: f.telefone, email: f.email,
         avatar_url: f.avatar_url,
         pin_digits: f.pin_digits ?? 4,
-        pin_configurado: !!f.pin_hash,
+        pin_configurado: f.pin_configurado === true,
         perm_iniciar_atendimento: f.perm_iniciar_atendimento ?? true,
         perm_finalizar_atendimento: f.perm_finalizar_atendimento ?? true,
         perm_realizar_checklist: f.perm_realizar_checklist ?? true,
@@ -4145,46 +4036,19 @@ export const getHorariosDisponiveis = createServerFn({ method: "GET" })
     const { data: emp } = await supabaseAdmin.rpc("get_empresa_by_slug", { _slug: data.slug });
     const empresa = (emp ?? [])[0];
     if (!empresa) throw new Error("Empresa não encontrada");
-    const [{ data: cfgRows }, { data: ocup }] = await Promise.all([
-      supabaseAdmin.rpc("get_agenda_config_publica", { _owner: empresa.owner_id }),
-      supabaseAdmin.rpc("get_ocupacao_dia", { _owner: empresa.owner_id, _data: data.data }),
-    ]);
-    const cfg = (cfgRows ?? [])[0] ?? { hora_inicio: "08:00", hora_fim: "18:00", dias_semana: [1,2,3,4,5,6], intervalo_min: 30, capacidade_simultanea: 1 };
-    const tz = data.tz || "America/Sao_Paulo";
+    const { data: cfgRows, error: cfgError } = await supabaseAdmin.rpc("get_agenda_config_publica", { _owner: empresa.owner_id });
+    if (cfgError) throw new Error("Não foi possível consultar os horários.");
+    const cfg = cfgRows?.[0] ?? defaultPublicSchedule;
+    const { times, localTime } = publicBookingSlots(data.data, cfg);
+    if (!times.length) return { slots: [], timezone: PUBLIC_BOOKING_TZ, agora: localTime };
 
-    // DST-safe: usa Intl com o fuso local da empresa para evitar off-by-one.
-    const fmtParts = (d: Date) => {
-      const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false,
-      }).formatToParts(d);
-      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-      return { ymd: `${get("year")}-${get("month")}-${get("day")}`, hm: `${get("hour")}:${get("minute")}`, wd: get("weekday") };
+    const { data: ocup, error: ocupError } = await supabaseAdmin.rpc("get_ocupacao_dia", { _owner: empresa.owner_id, _data: data.data });
+    if (ocupError) throw new Error("Não foi possível consultar a disponibilidade.");
+    const counts = new Map((ocup ?? []).map((item) => [item.hora_agendada.slice(0, 5), Number(item.qtd)]));
+    return {
+      slots: times.map((hora) => ({ hora, disponivel: (counts.get(hora) ?? 0) < cfg.capacidade_simultanea })),
+      timezone: PUBLIC_BOOKING_TZ, agora: localTime,
     };
-    const wdMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-    const dia = wdMap[fmtParts(new Date(data.data + "T12:00:00Z")).wd] ?? new Date(data.data + "T12:00:00").getDay();
-    if (!cfg.dias_semana.includes(dia)) return { slots: [], timezone: tz, agora: null as string | null };
-
-    const agora = fmtParts(new Date());
-    const isHoje = agora.ymd === data.data;
-    const [aH, aM] = agora.hm.split(":").map(Number);
-    const agoraMin = (aH || 0) * 60 + (aM || 0) + 15; // 15min buffer
-
-    const ocupMap = new Map<string, number>();
-    (ocup ?? []).forEach((o: any) => ocupMap.set(o.hora_agendada.slice(0,5), Number(o.qtd)));
-    const [hI, mI] = cfg.hora_inicio.split(":").map(Number);
-    const [hF, mF] = cfg.hora_fim.split(":").map(Number);
-    const slots: { hora: string; disponivel: boolean }[] = [];
-    let mins = hI * 60 + mI;
-    const fim = hF * 60 + mF;
-    while (mins < fim) {
-      const h = String(Math.floor(mins/60)).padStart(2,"0") + ":" + String(mins%60).padStart(2,"0");
-      const usado = ocupMap.get(h) ?? 0;
-      const passado = isHoje && mins < agoraMin;
-      if (!passado) slots.push({ hora: h, disponivel: usado < cfg.capacidade_simultanea });
-      mins += cfg.intervalo_min;
-    }
-    return { slots, timezone: tz, agora: isHoje ? agora.hm : null };
   });
 
 export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
@@ -4224,14 +4088,18 @@ export const solicitarAgendamentoPublico = createServerFn({ method: "POST" })
         throw new Error("O preço mudou. Confira o catálogo antes de reservar.");
     }
     // Verifica capacidade
-    const { data: cfgRows } = await supabaseAdmin.rpc("get_agenda_config_publica", { _owner: owner_id });
-    const cap = (cfgRows ?? [])[0]?.capacidade_simultanea ?? 1;
-    const { count } = await supabaseAdmin.from("agendamentos")
+    const { data: cfgRows, error: cfgError } = await supabaseAdmin.rpc("get_agenda_config_publica", { _owner: owner_id });
+    if (cfgError) throw new Error("Não foi possível consultar os horários.");
+    const cfg = cfgRows?.[0] ?? defaultPublicSchedule;
+    if (!publicBookingSlots(data.data, cfg).times.includes(data.hora)) throw new Error("Escolha um horário disponível na agenda.");
+    const cap = cfg.capacidade_simultanea;
+    const { count, error: countError } = await supabaseAdmin.from("agendamentos")
       .select("id", { count: "exact", head: true })
       .eq("owner_id", owner_id)
       .eq("data_agendada", data.data)
       .eq("hora_agendada", hora)
       .not("status", "in", "(cancelado,nao_compareceu)");
+    if (countError) throw new Error("Não foi possível consultar a disponibilidade.");
     if ((count ?? 0) >= cap) throw new Error("Horário não está mais disponível.");
 
     // Cada reserva pública utiliza a carteira do estabelecimento correspondente.
