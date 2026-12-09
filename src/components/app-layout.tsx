@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { WelcomeModal } from "@/components/welcome-modal";
 import { GuidedTour } from "@/components/guided-tour";
 import { OperationalAlerts } from "@/components/operational-alerts";
-import { FeedbackButton, SatisfactionSurvey, TrialEndingBanner } from "@/components/pilot-widgets";
+import { SatisfactionSurvey, TrialEndingBanner } from "@/components/pilot-widgets";
 import { useRole } from "@/hooks/use-role";
 import { ADMINS, GESTAO, OPERACIONAL, type AppRole, ROLE_LABELS } from "@/lib/rbac";
 import { useEntitlement } from "@/hooks/use-entitlement";
@@ -233,7 +233,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <TrialEndingBanner />
           {pathname === "/dashboard" && <SatisfactionSurvey />}
           {children}
-          <div className="mt-8 flex justify-center"><FeedbackButton /></div>
         </div>
       </main>
 
