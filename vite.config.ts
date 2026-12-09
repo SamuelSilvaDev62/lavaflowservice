@@ -6,6 +6,8 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { loadEnv } from "vite";
+import { resolve } from "node:path";
 
 export default defineConfig({
   tanstackStart: {
@@ -14,7 +16,27 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    resolve: {
+      alias: [
+        {
+          find: "entities/lib/decode.js",
+          replacement: resolve("node_modules/entities/lib/decode.js"),
+        },
+        {
+          find: "entities/lib/encode.js",
+          replacement: resolve("node_modules/entities/lib/encode.js"),
+        },
+        { find: /^entities$/, replacement: resolve("node_modules/entities") },
+      ],
+    },
     plugins: [
+      {
+        name: "email-server-env",
+        config(_config, { mode }) {
+          // Server configuration only: never add these values to client defines.
+          Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
+        },
+      },
       VitePWA({
         registerType: "autoUpdate",
         injectRegister: null,
