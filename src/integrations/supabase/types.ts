@@ -897,6 +897,7 @@ export type Database = {
           perm_realizar_checklist: boolean
           perm_ver_apenas_atribuidos: boolean
           perm_ver_todos_veiculos: boolean
+          pin_configurado: boolean | null
           pin_digits: number
           pin_failed_attempts: number
           pin_hash: string | null
@@ -927,6 +928,7 @@ export type Database = {
           perm_realizar_checklist?: boolean
           perm_ver_apenas_atribuidos?: boolean
           perm_ver_todos_veiculos?: boolean
+          pin_configurado?: never
           pin_digits?: number
           pin_failed_attempts?: number
           pin_hash?: string | null
@@ -956,6 +958,7 @@ export type Database = {
           perm_realizar_checklist?: boolean
           perm_ver_apenas_atribuidos?: boolean
           perm_ver_todos_veiculos?: boolean
+          pin_configurado?: never
           pin_digits?: number
           pin_failed_attempts?: number
           pin_hash?: string | null
@@ -2057,6 +2060,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      executar_acao_equipe: {
+        Args: {
+          p_acao: string
+          p_itens: Json
+          p_obs: string
+          p_ordem: string
+          p_token_hash: string
+        }
+        Returns: Json
+      }
       get_agenda_config_publica: {
         Args: { _owner: string }
         Returns: {
@@ -2155,6 +2168,10 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }[]
+      }
+      pode_acessar_anexo_os: {
+        Args: { p_bucket: string; p_name: string }
+        Returns: boolean
       }
       salvar_vitrine_servico: {
         Args: {
