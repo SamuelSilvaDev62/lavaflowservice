@@ -4,7 +4,7 @@ Sem WhatsApp, envio a clientes ou implantação em produção. Android Chrome e 
 
 ## Ativação restrita
 1. Subir um ambiente HTTPS isolado, com Supabase e credenciais separados da produção. Não usar as credenciais do banco do LavaFlow publicado nem um iframe de prévia do editor. Criar duas lojas fictícias, com contas de proprietário e reservas de teste.
-2. Aplicar somente a migração `0012_booking_alert_pilot` ao banco isolado. Configure `PUSH_PILOT_OWNER_IDS` com o UUID da loja fictícia que recebe avisos e `PUSH_PILOT_STARTED_AT` com data/hora UTC de início (ISO 8601). Sem esses valores, a funcionalidade não aparece e nenhum push é enviado. A segunda loja fica fora do piloto.
+2. Aplicar somente a migração `0012_booking_alert_pilot` ao banco isolado. Configure `PUSH_PILOT_OWNER_IDS` com o UUID da conta autenticada do proprietário fictício em `auth.users.id` (não o ID do cadastro da empresa) e `PUSH_PILOT_STARTED_AT` com data/hora UTC de início (ISO 8601). Sem esses valores, a funcionalidade não aparece e nenhum push é enviado. A segunda loja fica fora do piloto.
 3. Gere um par VAPID exclusivo do ambiente com Node, use os resultados no gerenciador de segredos como `PUSH_VAPID_PUBLIC_KEY` e `PUSH_VAPID_PRIVATE_KEY`. Não salvar em Git, no cliente, nem compartilhar a chave privada. A chave pública é retornada somente ao dono habilitado.
    ```sh
    node -e 'const c=require("node:crypto").createECDH("prime256v1"); console.log("PUBLIC:",c.generateKeys().toString("base64url")); console.log("PRIVATE:",c.getPrivateKey().toString("base64url"));'
