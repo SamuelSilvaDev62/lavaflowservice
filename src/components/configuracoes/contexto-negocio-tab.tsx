@@ -29,22 +29,24 @@ export function ContextoNegocioTab() {
   const get = useServerFn(getBusinessContext);
   const save = useServerFn(updateBusinessContext);
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["business-context"], queryFn: () => get() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["business-context"], queryFn: () => get() });
 
   const [ctx, setCtx] = useState<BusinessContext>({});
   const [tom, setTom] = useState<string>("");
+  const [aiEnabled, setAiEnabled] = useState(false);
 
   useEffect(() => {
     if (!data) return;
     setCtx(mergeEmpresaIntoContext(data.businessContext as BusinessContext, data.empresa as any));
     setTom(data.preferredTone ?? "");
+    setAiEnabled(data.aiEnabled === true);
   }, [data]);
 
   const mut = useMutation({
     mutationFn: () =>
       save({
         data: {
-          ai_enabled: true,
+          ai_enabled: aiEnabled,
           preferred_tone: tom || null,
           business_context: Object.fromEntries(
             BUSINESS_CONTEXT_FIELDS.map((f) => [f.key, (ctx[f.key] as string | null) ?? null]),
@@ -66,9 +68,34 @@ export function ContextoNegocioTab() {
   });
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (isError || !data) return (
+    <div className="space-y-2">
+      <p role="alert">Não foi possível carregar o conhecimento do negócio.</p>
+      <Button variant="outline" type="button" onClick={() => void refetch()}>Tentar novamente</Button>
+    </div>
+  );
 
   return (
     <div className="space-y-4">
+      <Card>
+        <CardContent className="space-y-2 p-4">
+          <Label htmlFor="habilitar-consultor" className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="habilitar-consultor"
+              className="h-5 w-5 accent-primary"
+              checked={aiEnabled}
+              disabled={mut.isPending}
+              onChange={(event) => setAiEnabled(event.target.checked)}
+            />
+            Habilitar Consultor IA
+          </Label>
+          <p className="text-sm text-muted-foreground">
+            Autoriza o uso do contexto da loja e de dados agregados para gerar respostas com IA.
+            A escolha só entra em vigor ao salvar, e você pode desativar quando quiser.
+          </p>
+        </CardContent>
+      </Card>
       <Card>
         <CardContent className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-3">

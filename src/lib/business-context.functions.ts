@@ -70,7 +70,7 @@ export const getBusinessContext = createServerFn({ method: "GET" })
     const empresa = empresaRes.data;
 
     return {
-      aiEnabled: settings?.ai_enabled ?? true,
+      aiEnabled: settings?.ai_enabled === true,
       preferredTone: settings?.preferred_tone ?? null,
       businessContext: (settings?.business_context ?? {}) as Record<string, string | null>,
       atualizadoEm: settings?.updated_at ?? null,
@@ -84,7 +84,7 @@ export const updateBusinessContext = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        ai_enabled: z.boolean().optional(),
+        ai_enabled: z.boolean(),
         preferred_tone: z.string().max(120).optional().nullable(),
         business_context: contextSchema,
       })
@@ -104,7 +104,7 @@ export const updateBusinessContext = createServerFn({ method: "POST" })
       .upsert(
         {
           tenant_id: ownerId,
-          ai_enabled: data.ai_enabled ?? true,
+          ai_enabled: data.ai_enabled,
           preferred_tone: data.preferred_tone ?? null,
           business_context: limpo,
           updated_at: new Date().toISOString(),

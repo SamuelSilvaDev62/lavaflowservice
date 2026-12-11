@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { consultorAvailability } from "./consultor-availability";
 
 /** Resumo executivo do Consultor IA (Growth). */
 export const getConsultorContexto = createServerFn({ method: "GET" })
@@ -12,7 +13,23 @@ export const getConsultorContexto = createServerFn({ method: "GET" })
       throw new Error("Sem permissão para acessar o Consultor IA.");
     }
     await assertFeature(ownerId, "ai_assistant");
-    return { contexto: await buildConsultorContexto(ownerId) };
+    const { data, error } = await context.supabase
+      .from("tenant_ai_settings")
+      .select("ai_enabled")
+      .eq("tenant_id", ownerId)
+      .maybeSingle();
+    const state = consultorAvailability({
+      canReadSettings: !error,
+      aiEnabled: data?.ai_enabled,
+      gatewayConfigured: Boolean(process.env["LOVABLE_API_KEY"]?.trim()),
+    });
+    const canConfigure = role === "owner" || role === "admin";
+    if (state !== "ready") return { state, canConfigure, contexto: null };
+    try {
+      return { state, canConfigure, contexto: await buildConsultorContexto(ownerId) };
+    } catch {
+      return { state: "context_unavailable" as const, canConfigure, contexto: null };
+    }
   });
 
 /** Análises inteligentes usadas nos relatórios (Growth). */
