@@ -85,6 +85,13 @@
       "when": 1796843870539,
       "tag": "0011_friendly_public_links",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796844823000,
+      "tag": "0012_booking_alert_pilot",
+      "breakpoints": true
     }
   ]
 }

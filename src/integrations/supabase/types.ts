@@ -447,6 +447,48 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_alert_receipts: {
+        Row: {
+          agendamento_id: string
+          owner_id: string
+          seen_at: string | null
+        }
+        Insert: {
+          agendamento_id: string
+          owner_id: string
+          seen_at?: string | null
+        }
+        Update: {
+          agendamento_id?: string
+          owner_id?: string
+          seen_at?: string | null
+        }
+        Relationships: []
+      }
+      booking_push_devices: {
+        Row: {
+          auth_secret: string
+          endpoint: string
+          owner_id: string
+          p256dh: string
+          updated_at: string
+        }
+        Insert: {
+          auth_secret: string
+          endpoint: string
+          owner_id: string
+          p256dh: string
+          updated_at?: string
+        }
+        Update: {
+          auth_secret?: string
+          endpoint?: string
+          owner_id?: string
+          p256dh?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       clientes: {
         Row: {
           created_at: string
@@ -2082,6 +2124,10 @@ export type Database = {
           hora_inicio: string
           intervalo_min: number
         }[]
+      }
+      get_unseen_booking_alerts: {
+        Args: { p_owner: string; p_since: string }
+        Returns: { id: string; dia: string; hora: string; status: string; total: number }[]
       }
       get_empresa_by_slug: {
         Args: { _slug: string }
