@@ -81,6 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
+      { name: "business-profile-verification", content: "gUrXx-2zbmKB_0DYWzgA1iDS5Ut7Xt3khPf5OmzsB-0" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#10B981" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
