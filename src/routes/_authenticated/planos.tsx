@@ -171,6 +171,14 @@ function PlanosPage() {
                   ))}
                 </ul>
 
+                {t.id === "growth" && !entitlement.isFounders && (!atual || entitlement.isTrial) && (
+                  <p id="growth-renewal-disclosure" className="text-sm text-muted-foreground">
+                    A assinatura é de {brl(t.precoMensal)} por mês, com renovação automática mensal
+                    até o cancelamento. Confira o valor final na Stripe antes de pagar. Para
+                    cancelar, vá a Configurações → Assinatura → Gerenciar assinatura.
+                  </p>
+                )}
+
                 {t.id === "free" ? (
                   <Button variant="outline" disabled className="w-full">
                     {entitlement.tier === "free" ? "Seu plano atual" : "Incluído no Growth"}
@@ -186,7 +194,7 @@ function PlanosPage() {
                           : "Plano atual"}
                     </Button>
                     {entitlement.isTrial && !entitlement.isFounders && (
-                      <Button className="w-full" disabled={checkout.isPending} onClick={() => checkout.mutate()}>
+                      <Button className="w-full" disabled={checkout.isPending || !stripeConfigurado} aria-describedby="growth-renewal-disclosure" onClick={() => checkout.mutate()}>
                         <CreditCard className="mr-2 h-4 w-4" />
                         {checkout.isPending ? "Abrindo…" : "Assinar Growth agora"}
                       </Button>
@@ -225,6 +233,7 @@ function PlanosPage() {
                       className="w-full"
                       variant={trialElegivel ? "outline" : "default"}
                       disabled={checkout.isPending || !stripeConfigurado}
+                      aria-describedby={!entitlement.isFounders ? "growth-renewal-disclosure" : undefined}
                       onClick={() => checkout.mutate()}
                     >
                       {!trialElegivel && <Sparkles className="mr-2 h-4 w-4" />}
