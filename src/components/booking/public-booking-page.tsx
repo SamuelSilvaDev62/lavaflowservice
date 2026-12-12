@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -415,7 +416,8 @@ function ConfirmarStep({
           <Textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
         </Field>
         <p className="rounded-xl border border-border/60 bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
-          Ao confirmar, seus dados de contato e as informações desta reserva serão registrados pelo estabelecimento para organizar o atendimento e falar com você sobre o agendamento.
+          Ao confirmar, seus dados de contato e as informações desta reserva serão registrados pelo estabelecimento para organizar o atendimento e falar com você sobre o agendamento.{" "}
+          <Link to="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Política de Privacidade do LavaFlow (abre em nova aba)</Link>
         </p>
       </div>
     </div>

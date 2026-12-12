@@ -34,7 +34,11 @@ function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Retenção e seus direitos</h2>
         <p>O prazo depende da finalidade, do tipo de registro e das obrigações aplicáveis. A exclusão pode ter exceções quando a guarda for necessária, por exemplo, para atender obrigação legal.</p>
-        <p>Para solicitar acesso, correção, exclusão ou informações sobre o tratamento de seus dados, fale com <a href={`mailto:${privacyEmail}`} className="underline">{privacyEmail}</a>. Podemos confirmar sua identidade antes de atender ao pedido. Não envie senhas ou dados completos de cartão.</p>
+        {privacyEmail ? (
+          <p>Para solicitar acesso, correção, exclusão ou informações sobre o tratamento de seus dados, fale com <a href={`mailto:${privacyEmail}`} className="underline">{privacyEmail}</a>. Podemos confirmar sua identidade antes de atender ao pedido. Não envie senhas ou dados completos de cartão.</p>
+        ) : (
+          <p role="note">Prévia: o canal de privacidade ainda não está configurado nesta versão.</p>
+        )}
       </section>
       <LegalLinks />
     </main>

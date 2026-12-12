@@ -9,10 +9,16 @@ export function needsTermsAcceptance(createdAt: string, effectiveFrom?: string) 
   return Number.isFinite(since) && Number.isFinite(created) && created >= since;
 }
 
-const safeEmail = (value: string | undefined) =>
-  value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : undefined;
+export function configuredEmail(value?: string) {
+  const email = value?.trim();
+  return email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined;
+}
 
 export const providerName = import.meta.env?.VITE_LAVAFLOW_PROVIDER_NAME?.trim() || undefined;
 export const providerCnpj = import.meta.env?.VITE_LAVAFLOW_PROVIDER_CNPJ?.trim() || undefined;
-export const privacyEmail = safeEmail(import.meta.env?.VITE_LAVAFLOW_PRIVACY_EMAIL) ?? "privacy@lavaflow.com";
-export const supportEmail = safeEmail(import.meta.env?.VITE_LAVAFLOW_SUPPORT_EMAIL);
+export const privacyEmail = configuredEmail(import.meta.env?.VITE_LAVAFLOW_PRIVACY_EMAIL);
+export const supportEmail = configuredEmail(import.meta.env?.VITE_LAVAFLOW_SUPPORT_EMAIL);
+
+export const termsEffectiveFrom = providerName && privacyEmail && supportEmail
+  ? import.meta.env?.VITE_LAVAFLOW_TERMS_EFFECTIVE_FROM
+  : undefined;
