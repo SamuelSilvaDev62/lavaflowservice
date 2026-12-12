@@ -1,3 +1,4 @@
+import { LegalLinks, ProviderIdentity } from "@/components/legal-links";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -588,7 +589,8 @@ function Footer() {
       <div className="border-t">
         <div className="max-w-6xl mx-auto px-4 py-4 text-xs text-muted-foreground flex flex-col sm:flex-row justify-between gap-2">
           <span>© {new Date().getFullYear()} LavaFlow · Todos os direitos reservados</span>
-          <span>Feito para crescer com você</span>
+          <ProviderIdentity />
+          <LegalLinks />
         </div>
       </div>
     </footer>

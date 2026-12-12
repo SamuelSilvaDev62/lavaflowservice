@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/components/legal-links";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -180,6 +181,7 @@ function AuthPage() {
             </Tabs>
           </CardContent>
         </Card>
+        <div className="mt-6 w-full max-w-md"><LegalLinks /></div>
         <Link to="/lp" className="text-xs text-muted-foreground mt-6 hover:underline">← Voltar</Link>
       </div>
     </div>

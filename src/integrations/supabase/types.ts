@@ -2037,6 +2037,10 @@ export type Database = {
       }
     }
     Functions: {
+      lavaflow_current_terms: {
+        Args: { p_accept?: boolean; p_version: string }
+        Returns: boolean
+      }
       booking_references_valid: {
         Args: {
           p_cliente_id: string
