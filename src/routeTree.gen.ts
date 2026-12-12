@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as LpRouteImport } from './routes/lp'
 import { Route as ModoEquipeRouteImport } from './routes/modo-equipe'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
+import { Route as TermosDeUsoRouteImport } from './routes/termos-de-uso'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as AuthenticatedAdminPilotoRouteImport } from './routes/_authenticated/admin-piloto'
@@ -73,6 +74,11 @@ const ModoEquipeRoute = ModoEquipeRouteImport.update({
 const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
   id: '/politica-de-privacidade',
   path: '/politica-de-privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosDeUsoRoute = TermosDeUsoRouteImport.update({
+  id: '/termos-de-uso',
+  path: '/termos-de-uso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/lp': typeof LpRoute
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/admin-piloto': typeof AuthenticatedAdminPilotoRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByTo {
   '/lp': typeof LpRoute
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/admin-piloto': typeof AuthenticatedAdminPilotoRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/lp': typeof LpRoute
   '/modo-equipe': typeof ModoEquipeRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/_authenticated/admin-piloto': typeof AuthenticatedAdminPilotoRoute
@@ -356,6 +365,7 @@ export interface FileRouteTypes {
     | '/lp'
     | '/modo-equipe'
     | '/politica-de-privacidade'
+    | '/termos-de-uso'
     | '/reset-password'
     | '/trust'
     | '/admin-piloto'
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | '/lp'
     | '/modo-equipe'
     | '/politica-de-privacidade'
+    | '/termos-de-uso'
     | '/reset-password'
     | '/trust'
     | '/admin-piloto'
@@ -431,6 +442,7 @@ export interface FileRouteTypes {
     | '/lp'
     | '/modo-equipe'
     | '/politica-de-privacidade'
+    | '/termos-de-uso'
     | '/reset-password'
     | '/trust'
     | '/_authenticated/admin-piloto'
@@ -470,6 +482,7 @@ export interface RootRouteChildren {
   LpRoute: typeof LpRoute
   ModoEquipeRoute: typeof ModoEquipeRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
+  TermosDeUsoRoute: typeof TermosDeUsoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrustRoute: typeof TrustRoute
   AgendaSlugRoute: typeof AgendaSlugRoute
@@ -525,6 +538,13 @@ declare module '@tanstack/react-router' {
       path: '/politica-de-privacidade'
       fullPath: '/politica-de-privacidade'
       preLoaderRoute: typeof PoliticaDePrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos-de-uso': {
+      id: '/termos-de-uso'
+      path: '/termos-de-uso'
+      fullPath: '/termos-de-uso'
+      preLoaderRoute: typeof TermosDeUsoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -794,6 +814,7 @@ const rootRouteChildren: RootRouteChildren = {
   LpRoute: LpRoute,
   ModoEquipeRoute: ModoEquipeRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
+  TermosDeUsoRoute: TermosDeUsoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TrustRoute: TrustRoute,
   AgendaSlugRoute: AgendaSlugRoute,

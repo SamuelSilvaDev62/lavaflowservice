@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { TermsGate } from "@/components/terms-gate";
+import { needsTermsAcceptance, termsEffectiveFrom } from "@/lib/legal";
 import { AppLayout } from "@/components/app-layout";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -16,9 +18,14 @@ export const Route = createFileRoute("/_authenticated")({
 
   // Sem bloqueio global de assinatura: o tier Free opera normalmente.
   // Recursos Growth são protegidos por <FeatureGate> na UI e assertFeature no backend.
-  component: () => (
-    <AppLayout>
-      <Outlet />
-    </AppLayout>
-  ),
+  component: AuthenticatedLayout,
 });
+
+function AuthenticatedLayout() {
+  const { user } = Route.useRouteContext();
+  const layout = <AppLayout><Outlet /></AppLayout>;
+  if (!needsTermsAcceptance(user.created_at, termsEffectiveFrom)) {
+    return layout;
+  }
+  return <TermsGate key={user.id} userId={user.id}>{layout}</TermsGate>;
+}
