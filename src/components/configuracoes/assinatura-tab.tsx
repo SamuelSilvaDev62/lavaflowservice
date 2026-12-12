@@ -98,6 +98,13 @@ export function AssinaturaTab() {
             </Button>
           </div>
 
+          {entitlement.hasCustomer && stripeConfigurado && (
+            <p className="text-sm text-muted-foreground">
+              Para cancelar uma assinatura ativa, abra “Gerenciar assinatura” e confira as opções
+              no portal da Stripe. O cancelamento não solicita reembolso automaticamente.
+            </p>
+          )}
+
           {!stripeConfigurado && (
             <p className="text-xs text-muted-foreground">
               A cobrança recorrente ainda não está configurada neste ambiente.
